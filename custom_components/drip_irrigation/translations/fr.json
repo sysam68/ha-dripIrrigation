@@ -51,6 +51,7 @@
           "data": {
             "name": "Nom",
             "soil_sensor": "Sonde d'humidité (facultative)",
+            "use_soil_sensor": "Utiliser une sonde d'humidité",
             "plants": "Plantes",
             "substrate_volume_l": "Volume de substrat (L)",
             "retention_coefficient": "Rétention du substrat",
@@ -66,6 +67,7 @@
           "data": {
             "name": "Nom",
             "soil_sensor": "Sonde d'humidité (facultative)",
+            "use_soil_sensor": "Utiliser une sonde d'humidité",
             "plants": "Plantes",
             "substrate_volume_l": "Volume de substrat (L)",
             "retention_coefficient": "Rétention du substrat",
@@ -124,6 +126,7 @@
         }
       },
       "error": {
+        "moisture_sensor_required": "Sélectionnez une sonde d'humidité ou désactivez son utilisation.",
         "invalid_moisture_range": "La plage doit respecter minimum < idéal < maximum.",
         "incomplete_moisture_range": "Renseignez les trois cibles ou laissez-les toutes vides."
       }

@@ -8,6 +8,7 @@ from custom_components.drip_irrigation.config_flow import (
     BedSubentryFlow,
     _bed_error,
     _main_schema,
+    _normalize_bed_input,
 )
 from custom_components.drip_irrigation.const import (
     CONF_PUMP_SWITCH,
@@ -17,6 +18,7 @@ from custom_components.drip_irrigation.const import (
     CONF_TARGET_IDEAL,
     CONF_TARGET_MAXIMUM,
     CONF_TARGET_MINIMUM,
+    CONF_USE_SOIL_SENSOR,
     CONF_WEATHER_ENTITY,
 )
 
@@ -71,6 +73,14 @@ def test_bed_schema_allows_the_moisture_sensor_to_be_omitted() -> None:
         if hasattr(marker, "schema")
     }
     assert isinstance(markers[CONF_SOIL_SENSOR], vol.Optional)
+    validated = flow._schema()(
+        {
+            "name": "Sensorless bed",
+            CONF_USE_SOIL_SENSOR: False,
+            "plants": [],
+        }
+    )
+    assert validated[CONF_USE_SOIL_SENSOR] is False
     assert (
         _bed_error(
             {
@@ -81,3 +91,19 @@ def test_bed_schema_allows_the_moisture_sensor_to_be_omitted() -> None:
         )
         is None
     )
+
+
+def test_disabling_sensor_removes_previous_entity() -> None:
+    """The explicit sensor toggle reliably removes a previous selection."""
+    normalized = _normalize_bed_input(
+        {
+            CONF_USE_SOIL_SENSOR: False,
+            CONF_SOIL_SENSOR: "sensor.old_soil_moisture",
+        }
+    )
+    assert CONF_SOIL_SENSOR not in normalized
+
+
+def test_enabling_sensor_requires_an_entity() -> None:
+    """Sensor mode cannot be saved without selecting a sensor entity."""
+    assert _bed_error({CONF_USE_SOIL_SENSOR: True}) == "moisture_sensor_required"
