@@ -9,6 +9,7 @@ DOMAIN: Final = "drip_irrigation"
 PLATFORMS: Final = ["binary_sensor", "button", "number", "sensor", "switch"]
 
 CONF_SOIL_SENSOR: Final = "soil_sensor"
+CONF_USE_SOIL_SENSOR: Final = "use_soil_sensor"
 CONF_PUMP_SWITCH: Final = "pump_switch"
 CONF_WEATHER_ENTITY: Final = "weather_entity"
 CONF_RAIN_SENSOR: Final = "rain_sensor"

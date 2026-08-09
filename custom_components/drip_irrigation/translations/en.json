@@ -51,6 +51,7 @@
           "data": {
             "name": "Name",
             "soil_sensor": "Moisture sensor (optional)",
+            "use_soil_sensor": "Use a moisture sensor",
             "plants": "Plants",
             "substrate_volume_l": "Substrate volume (L)",
             "retention_coefficient": "Substrate retention",
@@ -66,6 +67,7 @@
           "data": {
             "name": "Name",
             "soil_sensor": "Moisture sensor (optional)",
+            "use_soil_sensor": "Use a moisture sensor",
             "plants": "Plants",
             "substrate_volume_l": "Substrate volume (L)",
             "retention_coefficient": "Substrate retention",
@@ -124,6 +126,7 @@
         }
       },
       "error": {
+        "moisture_sensor_required": "Select a moisture sensor or disable moisture-sensor use.",
         "invalid_moisture_range": "Range must satisfy minimum < ideal < maximum.",
         "incomplete_moisture_range": "Set all three targets or leave all three empty."
       }

@@ -47,6 +47,7 @@ from .const import (
     CONF_TARGET_IDEAL,
     CONF_TARGET_MAXIMUM,
     CONF_TARGET_MINIMUM,
+    CONF_USE_SOIL_SENSOR,
     CONF_VALVE_ENTITY,
     CONF_WEATHER_ENTITY,
     CONF_WINDOW_END,
@@ -194,6 +195,12 @@ class BedSubentryFlow(ConfigSubentryFlow):
                 vol.Required(
                     "name", default=defaults.get("name", "Bac")
                 ): TextSelector(),
+                vol.Required(
+                    CONF_USE_SOIL_SENSOR,
+                    default=defaults.get(
+                        CONF_USE_SOIL_SENSOR, bool(defaults.get(CONF_SOIL_SENSOR))
+                    ),
+                ): BooleanSelector(),
                 soil_marker: EntitySelector(EntitySelectorConfig(domain="sensor")),
                 vol.Required(
                     CONF_PLANTS, default=defaults.get(CONF_PLANTS, [])
@@ -305,6 +312,7 @@ class BedSubentryFlow(ConfigSubentryFlow):
 
     async def async_step_user(self, user_input=None) -> SubentryFlowResult:
         if user_input is not None:
+            user_input = _normalize_bed_input(user_input)
             if error := _bed_error(user_input):
                 return self.async_show_form(
                     step_id="user",
@@ -318,6 +326,7 @@ class BedSubentryFlow(ConfigSubentryFlow):
     async def async_step_reconfigure(self, user_input=None) -> SubentryFlowResult:
         subentry = self._get_reconfigure_subentry()
         if user_input is not None:
+            user_input = _normalize_bed_input(user_input)
             if error := _bed_error(user_input):
                 return self.async_show_form(
                     step_id="reconfigure",
@@ -336,6 +345,8 @@ class BedSubentryFlow(ConfigSubentryFlow):
 
 def _bed_error(data: dict[str, Any]) -> str | None:
     """Validate optional moisture target overrides."""
+    if data.get(CONF_USE_SOIL_SENSOR) and not data.get(CONF_SOIL_SENSOR):
+        return "moisture_sensor_required"
     keys = (CONF_TARGET_MINIMUM, CONF_TARGET_IDEAL, CONF_TARGET_MAXIMUM)
     values = [data.get(key) for key in keys]
     configured = [value is not None for value in values]
@@ -344,6 +355,14 @@ def _bed_error(data: dict[str, Any]) -> str | None:
     if all(configured) and not values[0] < values[1] < values[2]:
         return "invalid_moisture_range"
     return None
+
+
+def _normalize_bed_input(data: dict[str, Any]) -> dict[str, Any]:
+    """Remove a previously configured sensor when sensor use is disabled."""
+    normalized = dict(data)
+    if not normalized.get(CONF_USE_SOIL_SENSOR, bool(normalized.get(CONF_SOIL_SENSOR))):
+        normalized.pop(CONF_SOIL_SENSOR, None)
+    return normalized
 
 
 class PlantSubentryFlow(ConfigSubentryFlow):
