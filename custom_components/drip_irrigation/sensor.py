@@ -188,6 +188,7 @@ class DripIrrigationSensor(DripIrrigationEntity, SensorEntity):
 
 BED_SENSOR_KEYS = (
     "soil_moisture",
+    "moisture_source",
     "target_minimum",
     "target_ideal",
     "target_maximum",
@@ -200,6 +201,7 @@ BED_SENSOR_KEYS = (
 
 BED_SENSOR_ICONS = {
     "soil_moisture": "mdi:water-percent",
+    "moisture_source": "mdi:water-sync",
     "target_minimum": "mdi:water-minus-outline",
     "target_ideal": "mdi:water-check-outline",
     "target_maximum": "mdi:water-plus-outline",
@@ -227,6 +229,14 @@ class DripIrrigationBedSensor(DripIrrigationBedEntity, SensorEntity):
             "deficit",
         }:
             self._attr_native_unit_of_measurement = PERCENTAGE
+        elif key == "moisture_source":
+            self._attr_device_class = SensorDeviceClass.ENUM
+            self._attr_options = (
+                "measured",
+                "nominal",
+                "fallback",
+                "unavailable",
+            )
         elif key == "flow":
             self._attr_native_unit_of_measurement = "L/h"
         elif key == "water_required":
@@ -239,6 +249,7 @@ class DripIrrigationBedSensor(DripIrrigationBedEntity, SensorEntity):
         demand = self.controller.bed_demand(self.bed)
         return {
             "soil_moisture": self.controller.bed_moisture(self.bed),
+            "moisture_source": self.controller.bed_moisture_source(self.bed),
             "target_minimum": demand.target_minimum,
             "target_ideal": demand.target_ideal,
             "target_maximum": demand.target_maximum,

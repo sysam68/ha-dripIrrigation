@@ -13,7 +13,8 @@
           "minimum_interval_hours": "Minimum cycle interval (h)",
           "forecast_rain_threshold": "12-hour forecast rain threshold (mm)",
           "local_rain_threshold": "Numeric local rain threshold",
-          "rain_cooldown_hours": "Post-rain cooldown (h)"
+          "rain_cooldown_hours": "Post-rain cooldown (h)",
+          "sensor_fallback_hours": "Moisture sensor fallback delay (h)"
         }
       },
       "reconfigure": {
@@ -27,7 +28,8 @@
           "minimum_interval_hours": "Minimum cycle interval (h)",
           "forecast_rain_threshold": "12-hour forecast rain threshold (mm)",
           "local_rain_threshold": "Numeric local rain threshold",
-          "rain_cooldown_hours": "Post-rain cooldown (h)"
+          "rain_cooldown_hours": "Post-rain cooldown (h)",
+          "sensor_fallback_hours": "Moisture sensor fallback delay (h)"
         }
       }
     },
@@ -48,7 +50,7 @@
           "title": "Add bed",
           "data": {
             "name": "Name",
-            "soil_sensor": "Moisture sensor",
+            "soil_sensor": "Moisture sensor (optional)",
             "plants": "Plants",
             "substrate_volume_l": "Substrate volume (L)",
             "retention_coefficient": "Substrate retention",
@@ -63,7 +65,7 @@
           "title": "Edit bed",
           "data": {
             "name": "Name",
-            "soil_sensor": "Moisture sensor",
+            "soil_sensor": "Moisture sensor (optional)",
             "plants": "Plants",
             "substrate_volume_l": "Substrate volume (L)",
             "retention_coefficient": "Substrate retention",
@@ -230,6 +232,15 @@
       },
       "bed_soil_moisture": {
         "name": "Moisture"
+      },
+      "bed_moisture_source": {
+        "name": "Moisture source",
+        "state": {
+          "measured": "Measured",
+          "nominal": "Nominal without sensor",
+          "fallback": "Sensor fallback",
+          "unavailable": "Sensor unavailable"
+        }
       },
       "bed_target_minimum": {
         "name": "Minimum target"

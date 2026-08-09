@@ -95,6 +95,7 @@ def calculate_bed_demand(
     priority: float,
     temperature: float | None = None,
     target_override: tuple[float, float, float] | None = None,
+    use_nominal_moisture: bool = False,
 ) -> BedDemand:
     """Calculate compatible targets and water demand for a bed."""
     if not plants:
@@ -112,6 +113,8 @@ def calculate_bed_demand(
         return BedDemand(
             False, minimum, ideal, maximum, 0, 0, flow, 0, 0, 0, "incompatible"
         )
+    if moisture is None and use_nominal_moisture:
+        moisture = minimum
     if moisture is None or flow <= 0:
         return BedDemand(
             True, minimum, ideal, maximum, 0, 0, flow, 0, 0, 0, "unavailable"

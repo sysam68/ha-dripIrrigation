@@ -41,6 +41,7 @@ from .const import (
     CONF_RAIN_COOLDOWN_HOURS,
     CONF_RAIN_SENSOR,
     CONF_RETENTION,
+    CONF_SENSOR_FALLBACK_HOURS,
     CONF_SOIL_SENSOR,
     CONF_SUBSTRATE_VOLUME,
     CONF_TARGET_IDEAL,
@@ -96,6 +97,10 @@ def _main_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
         vol.Required(
             CONF_RAIN_COOLDOWN_HOURS, default=defaults.get(CONF_RAIN_COOLDOWN_HOURS, 12)
         ): NumberSelector(NumberSelectorConfig(min=0, max=72, step=1)),
+        vol.Required(
+            CONF_SENSOR_FALLBACK_HOURS,
+            default=defaults.get(CONF_SENSOR_FALLBACK_HOURS, 12),
+        ): NumberSelector(NumberSelectorConfig(min=1, max=72, step=1)),
     }
     schema.update(
         [
@@ -154,9 +159,9 @@ class BedSubentryFlow(ConfigSubentryFlow):
             )
 
         soil_marker = (
-            vol.Required(CONF_SOIL_SENSOR, default=defaults[CONF_SOIL_SENSOR])
+            vol.Optional(CONF_SOIL_SENSOR, default=defaults[CONF_SOIL_SENSOR])
             if defaults.get(CONF_SOIL_SENSOR)
-            else vol.Required(CONF_SOIL_SENSOR)
+            else vol.Optional(CONF_SOIL_SENSOR)
         )
         valve_marker = (
             vol.Optional(CONF_VALVE_ENTITY, default=defaults[CONF_VALVE_ENTITY])

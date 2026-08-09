@@ -152,6 +152,28 @@ def test_bed_demand_intersects_ranges_and_calculates_flow() -> None:
     assert 0 < demand.duration_minutes <= 30
 
 
+def test_nominal_demand_uses_the_shared_minimum_target() -> None:
+    """Sensorless demand assumes moisture at the common minimum target."""
+    plants = load_plant_catalog()
+    selected = [plants["phillyrea_angustifolia"], plants["laurus_nobilis"]]
+    demand = calculate_bed_demand(
+        moisture=None,
+        plants=selected,
+        substrate_volume_l=100,
+        retention_coefficient=0.5,
+        dripper_flow_lph=10,
+        dripper_count=1,
+        priority=1,
+        use_nominal_moisture=True,
+    )
+    assert demand.compatible
+    assert demand.target_minimum == 25
+    assert demand.target_ideal == 35
+    assert demand.deficit == 10
+    assert demand.water_liters == 3.5
+    assert demand.duration_minutes == 21
+
+
 def _profile(
     profile_id: str, minimum: float, ideal: float, maximum: float
 ) -> PlantProfile:
