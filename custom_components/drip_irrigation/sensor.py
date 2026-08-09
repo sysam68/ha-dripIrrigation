@@ -30,6 +30,7 @@ DESCRIPTIONS = (
     DripIrrigationSensorDescription(
         key="external_temperature",
         translation_key="external_temperature",
+        icon="mdi:thermometer",
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         device_class=SensorDeviceClass.TEMPERATURE,
         state_class=SensorStateClass.MEASUREMENT,
@@ -38,6 +39,7 @@ DESCRIPTIONS = (
     DripIrrigationSensorDescription(
         key="global_duration",
         translation_key="global_duration",
+        icon="mdi:timer-sand",
         native_unit_of_measurement=UnitOfTime.MINUTES,
         device_class=SensorDeviceClass.DURATION,
         value_fn=lambda controller: controller.global_duration,
@@ -45,6 +47,7 @@ DESCRIPTIONS = (
     DripIrrigationSensorDescription(
         key="water_remaining_percentage",
         translation_key="water_remaining_percentage",
+        icon="mdi:water-percent",
         native_unit_of_measurement=PERCENTAGE,
         state_class=SensorStateClass.MEASUREMENT,
         value_fn=lambda controller: controller.water_remaining_percentage,
@@ -52,6 +55,7 @@ DESCRIPTIONS = (
     DripIrrigationSensorDescription(
         key="required_duration",
         translation_key="required_duration",
+        icon="mdi:timer-outline",
         native_unit_of_measurement=UnitOfTime.MINUTES,
         device_class=SensorDeviceClass.DURATION,
         value_fn=lambda controller: controller.values["required_duration"],
@@ -59,6 +63,7 @@ DESCRIPTIONS = (
     DripIrrigationSensorDescription(
         key="remaining_duration",
         translation_key="remaining_duration",
+        icon="mdi:timer-sand",
         native_unit_of_measurement=UnitOfTime.MINUTES,
         device_class=SensorDeviceClass.DURATION,
         value_fn=lambda controller: controller.values["remaining_duration"],
@@ -66,6 +71,7 @@ DESCRIPTIONS = (
     DripIrrigationSensorDescription(
         key="daily_water_consumption",
         translation_key="daily_water_consumption",
+        icon="mdi:water",
         native_unit_of_measurement=UnitOfVolume.LITERS,
         device_class=SensorDeviceClass.WATER,
         state_class=SensorStateClass.TOTAL_INCREASING,
@@ -76,6 +82,7 @@ DESCRIPTIONS = (
     DripIrrigationSensorDescription(
         key="daily_effective_duration",
         translation_key="daily_effective_duration",
+        icon="mdi:clock-check-outline",
         native_unit_of_measurement=UnitOfTime.MINUTES,
         device_class=SensorDeviceClass.DURATION,
         state_class=SensorStateClass.TOTAL_INCREASING,
@@ -84,6 +91,7 @@ DESCRIPTIONS = (
     DripIrrigationSensorDescription(
         key="daily_cycle_count",
         translation_key="daily_cycle_count",
+        icon="mdi:counter",
         state_class=SensorStateClass.TOTAL_INCREASING,
         value_fn=lambda controller: controller.values["daily_cycle_count"],
     ),
@@ -137,6 +145,18 @@ BED_SENSOR_KEYS = (
     "status",
 )
 
+BED_SENSOR_ICONS = {
+    "soil_moisture": "mdi:water-percent",
+    "target_minimum": "mdi:water-minus-outline",
+    "target_ideal": "mdi:water-check-outline",
+    "target_maximum": "mdi:water-plus-outline",
+    "deficit": "mdi:water-alert-outline",
+    "flow": "mdi:water-pump",
+    "water_required": "mdi:cup-water",
+    "duration": "mdi:timer-outline",
+    "status": "mdi:sprout",
+}
+
 
 class DripIrrigationBedSensor(DripIrrigationBedEntity, SensorEntity):
     """Calculated sensor for one planting bed."""
@@ -145,6 +165,7 @@ class DripIrrigationBedSensor(DripIrrigationBedEntity, SensorEntity):
         super().__init__(entry, controller, bed, key)
         self._key = key
         self._attr_translation_key = f"bed_{key}"
+        self._attr_icon = BED_SENSOR_ICONS[key]
         if key in {
             "soil_moisture",
             "target_minimum",

@@ -28,30 +28,35 @@ DESCRIPTIONS = (
     DripIrrigationBinarySensorDescription(
         key="pump_active",
         translation_key="pump_active",
+        icon="mdi:water-pump",
         device_class=BinarySensorDeviceClass.RUNNING,
         value_fn=lambda controller: controller.pump_is_on,
     ),
     DripIrrigationBinarySensorDescription(
         key="local_rain",
         translation_key="local_rain",
+        icon="mdi:weather-rainy",
         device_class=BinarySensorDeviceClass.MOISTURE,
         value_fn=lambda controller: controller.local_rain,
     ),
     DripIrrigationBinarySensorDescription(
         key="rain_blocked",
         translation_key="rain_blocked",
+        icon="mdi:weather-pouring",
         device_class=BinarySensorDeviceClass.PROBLEM,
         value_fn=lambda controller: controller.rain_blocked,
     ),
     DripIrrigationBinarySensorDescription(
         key="low_water_alert",
         translation_key="low_water_alert",
+        icon="mdi:cup-water",
         device_class=BinarySensorDeviceClass.PROBLEM,
         value_fn=lambda controller: controller.low_water_alert,
     ),
     DripIrrigationBinarySensorDescription(
         key="irrigation_locked",
         translation_key="irrigation_locked",
+        icon="mdi:lock-alert-outline",
         device_class=BinarySensorDeviceClass.LOCK,
         value_fn=lambda controller: not controller.unlocked,
     ),
@@ -102,6 +107,7 @@ class DripIrrigationBedCompatibility(DripIrrigationBedEntity, BinarySensorEntity
 
     _attr_translation_key = "bed_incompatible"
     _attr_device_class = BinarySensorDeviceClass.PROBLEM
+    _attr_icon = "mdi:sprout-off-outline"
 
     def __init__(self, entry, controller, bed) -> None:
         super().__init__(entry, controller, bed, "incompatible")
@@ -116,6 +122,7 @@ class DripIrrigationBedUnderServed(DripIrrigationBedEntity, BinarySensorEntity):
 
     _attr_translation_key = "bed_under_served"
     _attr_device_class = BinarySensorDeviceClass.PROBLEM
+    _attr_icon = "mdi:water-minus-outline"
 
     def __init__(self, entry, controller, bed) -> None:
         super().__init__(entry, controller, bed, "under_served")
@@ -130,6 +137,7 @@ class DripIrrigationBedOverwateringRisk(DripIrrigationBedEntity, BinarySensorEnt
 
     _attr_translation_key = "bed_overwatering_risk"
     _attr_device_class = BinarySensorDeviceClass.PROBLEM
+    _attr_icon = "mdi:water-plus-outline"
 
     def __init__(self, entry, controller, bed) -> None:
         super().__init__(entry, controller, bed, "overwatering_risk")

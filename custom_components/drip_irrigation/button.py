@@ -9,12 +9,18 @@ from . import DripIrrigationConfigEntry
 from .entity import DripIrrigationEntity
 
 DESCRIPTIONS = (
-    ButtonEntityDescription(key="test_cycle", translation_key="test_cycle"),
     ButtonEntityDescription(
-        key="reset_water_level", translation_key="reset_water_level"
+        key="test_cycle", translation_key="test_cycle", icon="mdi:timer-play-outline"
     ),
     ButtonEntityDescription(
-        key="reset_daily_counters", translation_key="reset_daily_counters"
+        key="reset_water_level",
+        translation_key="reset_water_level",
+        icon="mdi:water-sync",
+    ),
+    ButtonEntityDescription(
+        key="reset_daily_counters",
+        translation_key="reset_daily_counters",
+        icon="mdi:counter",
     ),
 )
 

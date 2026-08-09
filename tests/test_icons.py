@@ -1,0 +1,37 @@
+"""Tests for explicit Material Design icons."""
+
+from custom_components.drip_irrigation.binary_sensor import (
+    DESCRIPTIONS as BINARY_SENSOR_DESCRIPTIONS,
+)
+from custom_components.drip_irrigation.button import DESCRIPTIONS as BUTTON_DESCRIPTIONS
+from custom_components.drip_irrigation.number import DESCRIPTIONS as NUMBER_DESCRIPTIONS
+from custom_components.drip_irrigation.sensor import (
+    BED_SENSOR_ICONS,
+    BED_SENSOR_KEYS,
+)
+from custom_components.drip_irrigation.sensor import (
+    DESCRIPTIONS as SENSOR_DESCRIPTIONS,
+)
+from custom_components.drip_irrigation.switch import (
+    DripIrrigationAutomaticMode,
+    DripIrrigationManualCommand,
+)
+
+
+def test_all_controller_entities_define_mdi_icons() -> None:
+    """Controller entities do not fall back to generic domain icons."""
+    descriptions = (
+        *BINARY_SENSOR_DESCRIPTIONS,
+        *BUTTON_DESCRIPTIONS,
+        *NUMBER_DESCRIPTIONS,
+        *SENSOR_DESCRIPTIONS,
+        DripIrrigationAutomaticMode.entity_description,
+        DripIrrigationManualCommand.entity_description,
+    )
+    assert all(description.icon.startswith("mdi:") for description in descriptions)
+
+
+def test_all_bed_sensors_define_mdi_icons() -> None:
+    """Every calculated bed sensor has a dedicated icon."""
+    assert set(BED_SENSOR_ICONS) == set(BED_SENSOR_KEYS)
+    assert all(icon.startswith("mdi:") for icon in BED_SENSOR_ICONS.values())
