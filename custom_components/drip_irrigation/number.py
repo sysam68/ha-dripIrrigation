@@ -5,7 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from homeassistant.components.number import NumberEntity, NumberEntityDescription
-from homeassistant.const import PERCENTAGE, UnitOfVolume, UnitOfVolumeFlowRate
+from homeassistant.const import PERCENTAGE, UnitOfVolume
+from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import DripIrrigationConfigEntry
@@ -24,6 +25,7 @@ DESCRIPTIONS = (
         key="water_capacity",
         translation_key="water_capacity",
         icon="mdi:storage-tank",
+        entity_category=EntityCategory.CONFIG,
         native_min_value=0,
         native_max_value=500,
         native_step=10,
@@ -34,6 +36,7 @@ DESCRIPTIONS = (
         key="refill_threshold",
         translation_key="refill_threshold",
         icon="mdi:water-plus-outline",
+        entity_category=EntityCategory.CONFIG,
         native_min_value=10,
         native_max_value=50,
         native_step=1,
@@ -44,21 +47,12 @@ DESCRIPTIONS = (
         key="stop_threshold",
         translation_key="stop_threshold",
         icon="mdi:water-off-outline",
+        entity_category=EntityCategory.CONFIG,
         native_min_value=5,
         native_max_value=30,
         native_step=1,
         native_unit_of_measurement=PERCENTAGE,
         initial=10,
-    ),
-    DripIrrigationNumberDescription(
-        key="flow_rate",
-        translation_key="flow_rate",
-        icon="mdi:pump",
-        native_min_value=1,
-        native_max_value=100,
-        native_step=0.5,
-        native_unit_of_measurement=UnitOfVolumeFlowRate.LITERS_PER_HOUR,
-        initial=32.5,
     ),
 )
 

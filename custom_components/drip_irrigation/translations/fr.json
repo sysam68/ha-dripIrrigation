@@ -52,9 +52,6 @@
             "plants": "Plantes",
             "substrate_volume_l": "Volume de substrat (L)",
             "retention_coefficient": "Rétention du substrat",
-            "dripper_profile": "Type de goutteur",
-            "dripper_count": "Nombre de goutteurs",
-            "custom_flow_lph": "Débit configuré du goutteur réglable ou de l'asperseur (L/h)",
             "priority": "Priorité",
             "target_minimum": "Cible minimale (facultative)",
             "target_ideal": "Cible idéale (facultative)",
@@ -70,14 +67,20 @@
             "plants": "Plantes",
             "substrate_volume_l": "Volume de substrat (L)",
             "retention_coefficient": "Rétention du substrat",
-            "dripper_profile": "Type de goutteur",
-            "dripper_count": "Nombre de goutteurs",
-            "custom_flow_lph": "Débit configuré du goutteur réglable ou de l'asperseur (L/h)",
             "priority": "Priorité",
             "target_minimum": "Cible minimale (facultative)",
             "target_ideal": "Cible idéale (facultative)",
             "target_maximum": "Cible maximale (facultative)",
             "valve_entity": "Vanne réservée (non pilotée)"
+          }
+        },
+        "dripper": {
+          "title": "Configurer un type de goutteur",
+          "data": {
+            "dripper_profile": "Type de goutteur",
+            "dripper_count": "Quantité",
+            "custom_flow_lph": "Débit unitaire réglé (L/h)",
+            "add_another": "Ajouter un autre type de goutteur"
           }
         }
       }
@@ -171,12 +174,12 @@
       },
       "stop_threshold": {
         "name": "Seuil d'arrêt"
-      },
-      "flow_rate": {
-        "name": "Débit de la pompe"
       }
     },
     "sensor": {
+      "flow_rate": {
+        "name": "Débit total du réseau"
+      },
       "water_remaining": {
         "name": "Eau restante"
       },
@@ -188,6 +191,27 @@
       },
       "global_duration": {
         "name": "Durée globale recommandée"
+      },
+      "next_irrigation": {
+        "name": "Prochaine irrigation"
+      },
+      "next_irrigation_reason": {
+        "name": "État de la planification",
+        "state": {
+          "scheduled": "Planifiée",
+          "outside_window": "En attente de la fenêtre d'arrosage",
+          "minimum_interval": "Délai minimal entre cycles",
+          "rain_cooldown": "Temporisation après pluie",
+          "automatic_mode_off": "Mode automatique désactivé",
+          "reservoir_low": "Réserve insuffisante",
+          "pump_unavailable": "Pompe indisponible",
+          "local_rain": "Pluie locale",
+          "forecast_rain": "Pluie prévue",
+          "data_unavailable": "Données indisponibles",
+          "incompatible_plants": "Plantes incompatibles",
+          "no_water_needed": "Aucun arrosage nécessaire",
+          "irrigation_active": "Irrigation en cours"
+        }
       },
       "required_duration": {
         "name": "Durée requise"

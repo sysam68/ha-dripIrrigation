@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from homeassistant.components.button import ButtonEntity, ButtonEntityDescription
+from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import DripIrrigationConfigEntry
@@ -21,6 +22,7 @@ DESCRIPTIONS = (
         key="reset_daily_counters",
         translation_key="reset_daily_counters",
         icon="mdi:counter",
+        entity_category=EntityCategory.DIAGNOSTIC,
     ),
 )
 

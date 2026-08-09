@@ -27,6 +27,7 @@ CONF_RETENTION: Final = "retention_coefficient"
 CONF_DRIPPER_PROFILE: Final = "dripper_profile"
 CONF_DRIPPER_COUNT: Final = "dripper_count"
 CONF_CUSTOM_FLOW: Final = "custom_flow_lph"
+CONF_DRIPPERS: Final = "drippers"
 CONF_PRIORITY: Final = "priority"
 CONF_VALVE_ENTITY: Final = "valve_entity"
 CONF_TARGET_MINIMUM: Final = "target_minimum"
@@ -48,7 +49,6 @@ DEFAULTS: Final[dict[str, float]] = {
     "water_remaining": 200.0,
     "refill_threshold": 30.0,
     "stop_threshold": 10.0,
-    "flow_rate": 32.5,
     "learned_duration": 10.0,
     "required_duration": 0.0,
     "remaining_duration": 0.0,

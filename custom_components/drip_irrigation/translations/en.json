@@ -52,9 +52,6 @@
             "plants": "Plants",
             "substrate_volume_l": "Substrate volume (L)",
             "retention_coefficient": "Substrate retention",
-            "dripper_profile": "Dripper type",
-            "dripper_count": "Dripper count",
-            "custom_flow_lph": "Configured flow for adjustable dripper or spray nozzle (L/h)",
             "priority": "Priority",
             "target_minimum": "Minimum target (optional)",
             "target_ideal": "Ideal target (optional)",
@@ -70,14 +67,20 @@
             "plants": "Plants",
             "substrate_volume_l": "Substrate volume (L)",
             "retention_coefficient": "Substrate retention",
-            "dripper_profile": "Dripper type",
-            "dripper_count": "Dripper count",
-            "custom_flow_lph": "Configured flow for adjustable dripper or spray nozzle (L/h)",
             "priority": "Priority",
             "target_minimum": "Minimum target (optional)",
             "target_ideal": "Ideal target (optional)",
             "target_maximum": "Maximum target (optional)",
             "valve_entity": "Reserved valve (not controlled)"
+          }
+        },
+        "dripper": {
+          "title": "Configure a dripper type",
+          "data": {
+            "dripper_profile": "Dripper type",
+            "dripper_count": "Quantity",
+            "custom_flow_lph": "Adjusted unit flow (L/h)",
+            "add_another": "Add another dripper type"
           }
         }
       }
@@ -171,12 +174,12 @@
       },
       "stop_threshold": {
         "name": "Stop threshold"
-      },
-      "flow_rate": {
-        "name": "Pump flow"
       }
     },
     "sensor": {
+      "flow_rate": {
+        "name": "Total network flow"
+      },
       "water_remaining": {
         "name": "Water remaining"
       },
@@ -188,6 +191,27 @@
       },
       "global_duration": {
         "name": "Recommended global duration"
+      },
+      "next_irrigation": {
+        "name": "Next irrigation"
+      },
+      "next_irrigation_reason": {
+        "name": "Irrigation scheduling status",
+        "state": {
+          "scheduled": "Scheduled",
+          "outside_window": "Waiting for watering window",
+          "minimum_interval": "Minimum interval",
+          "rain_cooldown": "Post-rain cooldown",
+          "automatic_mode_off": "Automatic mode disabled",
+          "reservoir_low": "Reservoir too low",
+          "pump_unavailable": "Pump unavailable",
+          "local_rain": "Local rain",
+          "forecast_rain": "Rain forecast",
+          "data_unavailable": "Data unavailable",
+          "incompatible_plants": "Incompatible plants",
+          "no_water_needed": "No watering needed",
+          "irrigation_active": "Irrigation active"
+        }
       },
       "required_duration": {
         "name": "Required duration"
