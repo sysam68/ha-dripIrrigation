@@ -148,6 +148,13 @@ class DripIrrigationController:
 
     def _load_beds(self) -> dict[str, BedRuntime]:
         drippers = load_dripper_catalog()
+        legacy_profiles = {
+            "fixed_1": ("gardena_inline_2", 2.0),
+            "fixed_2": ("gardena_inline_2", 2.0),
+            "fixed_4": ("gardena_adjustable_inline_1_8", 4.0),
+            "fixed_8": ("gardena_adjustable_inline_1_8", 8.0),
+            "adjustable": ("gardena_adjustable_inline_1_8", None),
+        }
         beds = {}
         for subentry in self.entry.subentries.values():
             if subentry.subentry_type != SUBENTRY_BED:
@@ -158,11 +165,15 @@ class DripIrrigationController:
                 for item in data.get(CONF_PLANTS, [])
                 if item in self.plants
             ]
-            dripper_id = data.get(CONF_DRIPPER_PROFILE, "fixed_2")
+            dripper_id = data.get(CONF_DRIPPER_PROFILE, "gardena_inline_2")
+            legacy_flow = None
+            if dripper_id in legacy_profiles:
+                dripper_id, legacy_flow = legacy_profiles[dripper_id]
+            profile = drippers[dripper_id]
             flow = (
-                float(data.get(CONF_CUSTOM_FLOW, 2))
-                if dripper_id == "adjustable"
-                else drippers[dripper_id].flow_lph
+                float(data.get(CONF_CUSTOM_FLOW, legacy_flow or profile.flow_lph or 2))
+                if profile.adjustable
+                else profile.flow_lph
             )
             beds[subentry.subentry_id] = BedRuntime(subentry, plant_profiles, flow)
         return beds

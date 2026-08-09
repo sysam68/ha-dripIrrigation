@@ -38,8 +38,11 @@ Assistant, and use the same configuration flow.
 
 ## Behavior
 
-- Built-in catalog of ten plants and fixed 1, 2, 4, and 8 L/h drippers, plus
-  adjustable drippers and custom plant profiles.
+- Built-in catalog of ten plants and the actual GARDENA equipment: 2 L/h inline
+  drip head (13317-20), adjustable 1–8 L/h inline drip head (13314-20), and
+  small-area spray nozzle (13316-20).
+- The spray nozzle's flow is user-configured because GARDENA specifies its
+  adjustable Ø 10–40 cm coverage but does not publish a nominal flow rate.
 - Per-bed substrate volume, retention, dripper count, priority, plants, and
   optional target overrides.
 - Plant target intersection; incompatible beds are excluded from automation.

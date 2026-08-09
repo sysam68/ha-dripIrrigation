@@ -78,7 +78,7 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                     CONF_PLANTS: ["euonymus_japonicus"],
                     CONF_SUBSTRATE_VOLUME: 116,
                     CONF_RETENTION: 0.5,
-                    CONF_DRIPPER_PROFILE: "fixed_2",
+                    CONF_DRIPPER_PROFILE: "gardena_inline_2",
                     CONF_DRIPPER_COUNT: 3,
                     CONF_PRIORITY: 1.0,
                 }

@@ -1,10 +1,32 @@
 {
-  "version": 1,
+  "version": 2,
   "profiles": [
-    {"id": "fixed_1", "name": {"en": "Fixed 1 L/h", "fr": "Fixe 1 L/h"}, "flow_lph": 1.0, "adjustable": false},
-    {"id": "fixed_2", "name": {"en": "Fixed 2 L/h", "fr": "Fixe 2 L/h"}, "flow_lph": 2.0, "adjustable": false},
-    {"id": "fixed_4", "name": {"en": "Fixed 4 L/h", "fr": "Fixe 4 L/h"}, "flow_lph": 4.0, "adjustable": false},
-    {"id": "fixed_8", "name": {"en": "Fixed 8 L/h", "fr": "Fixe 8 L/h"}, "flow_lph": 8.0, "adjustable": false},
-    {"id": "adjustable", "name": {"en": "Adjustable", "fr": "Réglable"}, "flow_lph": 2.0, "adjustable": true}
+    {
+      "id": "gardena_inline_2",
+      "name": {"en": "GARDENA Inline Drip Head 2 L/h", "fr": "Goutteur en ligne GARDENA 2 L/h"},
+      "reference": "13317-20",
+      "product_url": "https://www.gardena.com/int/products/watering/micro-drip-system/inline-drip-head/970629401.html",
+      "flow_lph": 2.0,
+      "adjustable": false
+    },
+    {
+      "id": "gardena_adjustable_inline_1_8",
+      "name": {"en": "GARDENA Adjustable Inline Drip Head 1–8 L/h", "fr": "Goutteur en ligne réglable GARDENA 1–8 L/h"},
+      "reference": "13314-20",
+      "product_url": "https://www.gardena.com/int/products/watering/micro-drip-system/adjustable-inline-drip-head/970629001.html",
+      "flow_lph": 2.0,
+      "flow_min_lph": 1.0,
+      "flow_max_lph": 8.0,
+      "adjustable": true
+    },
+    {
+      "id": "gardena_small_area_spray",
+      "name": {"en": "GARDENA Small Area Spray Nozzle (measured flow)", "fr": "Asperseur GARDENA petite surface (débit mesuré)"},
+      "reference": "13316-20",
+      "product_url": "https://www.gardena.com/int/products/watering/micro-drip-system/small-area-spray-nozzle/970629301.html",
+      "coverage": "Ø 10–40 cm",
+      "flow_lph": 0.0,
+      "adjustable": true
+    }
   ]
 }
