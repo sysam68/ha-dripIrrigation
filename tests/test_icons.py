@@ -1,5 +1,7 @@
 """Tests for explicit Material Design icons."""
 
+from pathlib import Path
+
 from homeassistant.helpers.entity import EntityCategory
 
 from custom_components.drip_irrigation.binary_sensor import (
@@ -65,3 +67,11 @@ def test_total_network_flow_is_exposed_as_read_only_sensor() -> None:
     """Calculated network flow must not be editable."""
     assert "flow_rate" not in {description.key for description in NUMBER_DESCRIPTIONS}
     assert "flow_rate" in {description.key for description in SENSOR_DESCRIPTIONS}
+
+
+def test_hacs_and_integration_brand_icons_match() -> None:
+    """HACS and the installed integration use the same brand icon."""
+    root = Path(__file__).parents[1]
+    assert (root / "brand/icon.png").read_bytes() == (
+        root / "custom_components/drip_irrigation/brand/icon.png"
+    ).read_bytes()
