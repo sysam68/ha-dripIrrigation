@@ -35,3 +35,11 @@ def test_all_bed_sensors_define_mdi_icons() -> None:
     """Every calculated bed sensor has a dedicated icon."""
     assert set(BED_SENSOR_ICONS) == set(BED_SENSOR_KEYS)
     assert all(icon.startswith("mdi:") for icon in BED_SENSOR_ICONS.values())
+
+
+def test_water_remaining_is_exposed_as_read_only_sensor() -> None:
+    """Water remaining must not be exposed as an editable number."""
+    assert "water_remaining" not in {
+        description.key for description in NUMBER_DESCRIPTIONS
+    }
+    assert "water_remaining" in {description.key for description in SENSOR_DESCRIPTIONS}

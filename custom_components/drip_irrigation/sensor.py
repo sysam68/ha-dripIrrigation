@@ -45,6 +45,15 @@ DESCRIPTIONS = (
         value_fn=lambda controller: controller.global_duration,
     ),
     DripIrrigationSensorDescription(
+        key="water_remaining",
+        translation_key="water_remaining",
+        icon="mdi:cup-water",
+        native_unit_of_measurement=UnitOfVolume.LITERS,
+        device_class=SensorDeviceClass.WATER,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda controller: round(controller.values["water_remaining"], 2),
+    ),
+    DripIrrigationSensorDescription(
         key="water_remaining_percentage",
         translation_key="water_remaining_percentage",
         icon="mdi:water-percent",
