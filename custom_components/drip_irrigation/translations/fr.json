@@ -1,69 +1,24 @@
 {
   "title": "Irrigation goutte-à-goutte",
-  "config": {
-    "step": {
-      "user": {
-        "title": "Configurer l'irrigation goutte-à-goutte",
-        "description": "Sélectionnez les entités physiques utilisées par le contrôleur d'irrigation virtuel.",
-        "data": {
-          "soil_sensor": "Sonde d'humidité du sol",
-          "pump_switch": "Prise de la pompe",
-          "weather_entity": "Entité météo (facultative)"
-        }
-      },
-      "reconfigure": {
-        "title": "Reconfigurer les entités sources",
-        "data": {
-          "soil_sensor": "Sonde d'humidité du sol",
-          "pump_switch": "Prise de la pompe",
-          "weather_entity": "Entité météo (facultative)"
-        }
-      }
-    },
-    "abort": {
-      "single_instance_allowed": "Un seul contrôleur d'irrigation peut être configuré."
-    }
+  "config": {"step": {
+    "user": {"title": "Configurer le contrôleur", "data": {"pump_switch":"Prise de la pompe","weather_entity":"Météo (facultative)","rain_sensor":"Capteur de pluie locale (facultatif)","window_start":"Début de la fenêtre","window_end":"Fin de la fenêtre","minimum_interval_hours":"Délai minimal entre cycles (h)","forecast_rain_threshold":"Seuil de pluie prévue sur 12 h (mm)","local_rain_threshold":"Seuil pluie locale numérique","rain_cooldown_hours":"Blocage après pluie (h)"}},
+    "reconfigure": {"title": "Reconfigurer le contrôleur", "data": {"pump_switch":"Prise de la pompe","weather_entity":"Météo (facultative)","rain_sensor":"Capteur de pluie locale (facultatif)","window_start":"Début de la fenêtre","window_end":"Fin de la fenêtre","minimum_interval_hours":"Délai minimal entre cycles (h)","forecast_rain_threshold":"Seuil de pluie prévue sur 12 h (mm)","local_rain_threshold":"Seuil pluie locale numérique","rain_cooldown_hours":"Blocage après pluie (h)"}}
+  }, "abort": {"single_instance_allowed":"Un seul contrôleur peut être configuré.","reconfigure_successful":"Configuration mise à jour."}},
+  "config_subentries": {
+    "bed": {"title":"Bac", "step": {
+      "user":{"title":"Ajouter un bac","data":{"name":"Nom","soil_sensor":"Sonde d'humidité","plants":"Plantes","substrate_volume_l":"Volume de substrat (L)","retention_coefficient":"Rétention du substrat","dripper_profile":"Type de goutteur","dripper_count":"Nombre de goutteurs","custom_flow_lph":"Débit réglable (L/h)","priority":"Priorité","target_minimum":"Cible minimale (facultative)","target_ideal":"Cible idéale (facultative)","target_maximum":"Cible maximale (facultative)","valve_entity":"Vanne réservée (non pilotée)"}},
+      "reconfigure":{"title":"Modifier le bac","data":{"name":"Nom","soil_sensor":"Sonde d'humidité","plants":"Plantes","substrate_volume_l":"Volume de substrat (L)","retention_coefficient":"Rétention du substrat","dripper_profile":"Type de goutteur","dripper_count":"Nombre de goutteurs","custom_flow_lph":"Débit réglable (L/h)","priority":"Priorité","target_minimum":"Cible minimale (facultative)","target_ideal":"Cible idéale (facultative)","target_maximum":"Cible maximale (facultative)","valve_entity":"Vanne réservée (non pilotée)"}}
+    }},
+    "plant_profile": {"title":"Plante personnalisée", "step": {
+      "user":{"title":"Ajouter une plante","data":{"name_fr":"Nom français","scientific_name":"Nom scientifique","category":"Catégorie","minimum":"Humidité minimale","ideal":"Humidité idéale","maximum":"Humidité maximale","water_coefficient":"Coefficient hydrique","heat_coefficient":"Coefficient chaleur","rain_coefficient":"Coefficient pluie"}},
+      "reconfigure":{"title":"Modifier la plante","data":{"name_fr":"Nom français","scientific_name":"Nom scientifique","category":"Catégorie","minimum":"Humidité minimale","ideal":"Humidité idéale","maximum":"Humidité maximale","water_coefficient":"Coefficient hydrique","heat_coefficient":"Coefficient chaleur","rain_coefficient":"Coefficient pluie"}}
+    }, "error":{"invalid_moisture_range":"La plage doit respecter minimum < idéal < maximum.","incomplete_moisture_range":"Renseignez les trois cibles ou laissez-les toutes vides."}}
   },
   "entity": {
-    "binary_sensor": {
-      "pump_active": { "name": "Pompe active" },
-      "low_water_alert": { "name": "Alerte réserve basse" },
-      "irrigation_locked": { "name": "Irrigation verrouillée" }
-    },
-    "button": {
-      "test_cycle": { "name": "Test d'une minute" },
-      "reset_water_level": { "name": "Remplir la réserve" },
-      "reset_daily_counters": { "name": "Réinitialiser les compteurs journaliers" }
-    },
-    "number": {
-      "low_moisture_threshold": { "name": "Seuil d'humidité bas" },
-      "high_moisture_threshold": { "name": "Seuil d'humidité haut" },
-      "flowerbox_volume": { "name": "Volume de la jardinière" },
-      "dripper_flow_rate": { "name": "Débit d'un goutteur" },
-      "drippers_per_flowerbox": { "name": "Goutteurs par jardinière" },
-      "water_capacity": { "name": "Capacité de la réserve" },
-      "water_remaining": { "name": "Eau restante" },
-      "refill_threshold": { "name": "Seuil de remplissage" },
-      "stop_threshold": { "name": "Seuil d'arrêt" },
-      "flow_rate": { "name": "Débit de la pompe" },
-      "learned_duration": { "name": "Durée apprise" }
-    },
-    "sensor": {
-      "soil_moisture": { "name": "Humidité du sol" },
-      "external_temperature": { "name": "Température extérieure" },
-      "water_remaining_percentage": { "name": "Eau restante en pourcentage" },
-      "required_duration": { "name": "Durée requise" },
-      "remaining_duration": { "name": "Durée restante" },
-      "daily_water_consumption": { "name": "Consommation d'eau du jour" },
-      "daily_effective_duration": { "name": "Durée effective du jour" },
-      "daily_cycle_count": { "name": "Cycles du jour" }
-    },
-    "switch": {
-      "automatic_mode": { "name": "Mode automatique" },
-      "manual_command": { "name": "Commande manuelle" }
-    },
-    "time": {
-      "start_time": { "name": "Heure de démarrage" }
-    }
+    "binary_sensor":{"pump_active":{"name":"Pompe active"},"low_water_alert":{"name":"Alerte réserve basse"},"irrigation_locked":{"name":"Irrigation verrouillée"},"local_rain":{"name":"Pluie locale"},"rain_blocked":{"name":"Arrosage bloqué par la pluie"},"bed_incompatible":{"name":"Plantes incompatibles"},"bed_under_served":{"name":"Risque d'arrosage insuffisant"},"bed_overwatering_risk":{"name":"Risque de surarrosage"}},
+    "button":{"test_cycle":{"name":"Test d'une minute"},"reset_water_level":{"name":"Remplir la réserve"},"reset_daily_counters":{"name":"Réinitialiser les compteurs"}},
+    "number":{"water_capacity":{"name":"Capacité de la réserve"},"water_remaining":{"name":"Eau restante"},"refill_threshold":{"name":"Seuil de remplissage"},"stop_threshold":{"name":"Seuil d'arrêt"},"flow_rate":{"name":"Débit de la pompe"}},
+    "sensor":{"external_temperature":{"name":"Température extérieure"},"water_remaining_percentage":{"name":"Eau restante (%)"},"global_duration":{"name":"Durée globale recommandée"},"required_duration":{"name":"Durée requise"},"remaining_duration":{"name":"Durée restante"},"daily_water_consumption":{"name":"Consommation du jour"},"daily_effective_duration":{"name":"Durée du jour"},"daily_cycle_count":{"name":"Cycles du jour"},"bed_soil_moisture":{"name":"Humidité"},"bed_target_minimum":{"name":"Cible minimale"},"bed_target_ideal":{"name":"Cible idéale"},"bed_target_maximum":{"name":"Cible maximale"},"bed_deficit":{"name":"Déficit"},"bed_flow":{"name":"Débit installé"},"bed_water_required":{"name":"Volume requis"},"bed_duration":{"name":"Durée recommandée"},"bed_status":{"name":"État hydrique"}},
+    "switch":{"automatic_mode":{"name":"Mode automatique"},"manual_command":{"name":"Commande manuelle"}}
   }
 }

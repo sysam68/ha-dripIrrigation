@@ -37,3 +37,21 @@ class DripIrrigationEntity(Entity):
         self.async_on_remove(
             self.controller.async_add_listener(self.async_write_ha_state)
         )
+
+
+class DripIrrigationBedEntity(DripIrrigationEntity):
+    """Base class for planting-bed entities."""
+
+    def __init__(self, entry, controller, bed, key: str) -> None:
+        """Initialize a child device entity."""
+        self.controller = controller
+        self.bed = bed
+        self._attr_unique_id = f"{bed.id}_{key}"
+        self._attr_config_subentry_id = bed.id
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, f"bed_{bed.id}")},
+            name=bed.subentry.title,
+            manufacturer="sysam68",
+            model="Virtual planting bed",
+            via_device_id=controller.parent_device_id,
+        )

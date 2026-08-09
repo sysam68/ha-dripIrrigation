@@ -1,16 +1,18 @@
-"""Runtime controller for Drip Irrigation."""
+"""Runtime controller for multi-bed Drip Irrigation."""
 
 from __future__ import annotations
 
 import logging
 import math
 from collections.abc import Callable
-from datetime import timedelta
+from dataclasses import dataclass
+from datetime import datetime, time, timedelta
 from typing import Any
 
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.const import ATTR_TEMPERATURE, STATE_ON
 from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.event import (
     async_track_state_change_event,
     async_track_time_interval,
@@ -18,58 +20,177 @@ from homeassistant.helpers.event import (
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
+from .catalog import PlantProfile, load_dripper_catalog, load_plant_catalog
 from .const import (
+    CONF_CUSTOM_FLOW,
+    CONF_DRIPPER_COUNT,
+    CONF_DRIPPER_PROFILE,
+    CONF_FORECAST_RAIN_THRESHOLD,
+    CONF_LOCAL_RAIN_THRESHOLD,
+    CONF_MINIMUM_INTERVAL_HOURS,
+    CONF_PLANTS,
+    CONF_PRIORITY,
     CONF_PUMP_SWITCH,
+    CONF_RAIN_COOLDOWN_HOURS,
+    CONF_RAIN_SENSOR,
+    CONF_RETENTION,
     CONF_SOIL_SENSOR,
+    CONF_SUBSTRATE_VOLUME,
+    CONF_TARGET_IDEAL,
+    CONF_TARGET_MAXIMUM,
+    CONF_TARGET_MINIMUM,
     CONF_WEATHER_ENTITY,
-    DEFAULT_START_TIME,
+    CONF_WINDOW_END,
+    CONF_WINDOW_START,
     DEFAULTS,
     DOMAIN,
+    SUBENTRY_BED,
+    SUBENTRY_PLANT_PROFILE,
 )
-from .model import clamp, learned_duration, water_percentage
+from .model import (
+    BedDemand,
+    calculate_bed_demand,
+    clamp,
+    water_percentage,
+    weighted_global_duration,
+)
 
 _LOGGER = logging.getLogger(__name__)
-_STORAGE_VERSION = 1
+
+
+@dataclass(slots=True)
+class BedRuntime:
+    """Runtime representation of a bed subentry."""
+
+    subentry: ConfigSubentry
+    plants: list[PlantProfile]
+    dripper_flow_lph: float
+
+    @property
+    def id(self) -> str:
+        return self.subentry.subentry_id
+
+    @property
+    def data(self):
+        return self.subentry.data
 
 
 class DripIrrigationController:
-    """Coordinate source entities and the virtual irrigation device."""
+    """Coordinate source entities and virtual irrigation devices."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
-        """Initialize the controller."""
-        self.hass = hass
-        self.entry = entry
-        self.soil_sensor = entry.data[CONF_SOIL_SENSOR]
+        self.hass, self.entry = hass, entry
         self.pump_switch = entry.data[CONF_PUMP_SWITCH]
         self.weather_entity = entry.data.get(CONF_WEATHER_ENTITY) or None
+        self.rain_sensor = entry.data.get(CONF_RAIN_SENSOR) or None
+        self.window_start = self._parse_time(entry.data.get(CONF_WINDOW_START), time(5))
+        self.window_end = self._parse_time(entry.data.get(CONF_WINDOW_END), time(8))
+        self.minimum_interval = timedelta(
+            hours=float(entry.data.get(CONF_MINIMUM_INTERVAL_HOURS, 12))
+        )
+        self.rain_threshold = float(entry.data.get(CONF_LOCAL_RAIN_THRESHOLD, 0.1))
+        self.forecast_threshold = float(entry.data.get(CONF_FORECAST_RAIN_THRESHOLD, 5))
+        self.rain_cooldown = timedelta(
+            hours=float(entry.data.get(CONF_RAIN_COOLDOWN_HOURS, 12))
+        )
         self.values = dict(DEFAULTS)
-        self.automatic_mode = True
-        self.unlocked = True
-        self.low_water_alert = False
-        self.start_time = DEFAULT_START_TIME
+        self.automatic_mode, self.unlocked, self.low_water_alert = True, True, False
         self._automatic_cycle = False
+        self._timed_cycle = False
         self._listeners: set[Callable[[], None]] = set()
         self._unsubscribers: list[Callable[[], None]] = []
-        self._last_scheduled_date = None
-        self._last_learning_key: tuple[int, int, int] | None = None
+        self._last_rain_end: datetime | None = None
+        self._last_cycle: datetime | None = None
+        self._forecast_rain = 0.0
+        self._forecast_updated: datetime | None = None
         self._store: Store[dict[str, Any]] = Store(
-            hass, _STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}"
+            hass, 2, f"{DOMAIN}.{entry.entry_id}"
         )
+        self._custom_plant_subentries = {
+            subentry.unique_id or subentry.subentry_id: subentry
+            for subentry in entry.subentries.values()
+            if subentry.subentry_type == SUBENTRY_PLANT_PROFILE
+        }
+        self.plants = self._load_plants()
+        self.beds = self._load_beds()
+        self.parent_device_id: str | None = None
+
+    @staticmethod
+    def _parse_time(raw: Any, fallback: time) -> time:
+        if isinstance(raw, time):
+            return raw
+        return dt_util.parse_time(str(raw)) or fallback
+
+    def _load_plants(self) -> dict[str, PlantProfile]:
+        plants = load_plant_catalog()
+        for subentry in self.entry.subentries.values():
+            if subentry.subentry_type != SUBENTRY_PLANT_PROFILE:
+                continue
+            data = subentry.data
+            uid = subentry.unique_id or subentry.subentry_id
+            plants[uid] = PlantProfile.from_dict(
+                {
+                    "id": uid,
+                    "common_name": {"fr": data["name_fr"], "en": data["name_fr"]},
+                    "scientific_name": data["scientific_name"],
+                    "category": data["category"],
+                    "moisture": {
+                        "minimum": data["minimum"],
+                        "ideal": data["ideal"],
+                        "maximum": data["maximum"],
+                    },
+                    "water_coefficient": data["water_coefficient"],
+                    "heat_coefficient": data["heat_coefficient"],
+                    "rain_coefficient": data["rain_coefficient"],
+                }
+            )
+        return plants
+
+    def _load_beds(self) -> dict[str, BedRuntime]:
+        drippers = load_dripper_catalog()
+        beds = {}
+        for subentry in self.entry.subentries.values():
+            if subentry.subentry_type != SUBENTRY_BED:
+                continue
+            data = subentry.data
+            plant_profiles = [
+                self.plants[item]
+                for item in data.get(CONF_PLANTS, [])
+                if item in self.plants
+            ]
+            dripper_id = data.get(CONF_DRIPPER_PROFILE, "fixed_2")
+            flow = (
+                float(data.get(CONF_CUSTOM_FLOW, 2))
+                if dripper_id == "adjustable"
+                else drippers[dripper_id].flow_lph
+            )
+            beds[subentry.subentry_id] = BedRuntime(subentry, plant_profiles, flow)
+        return beds
 
     async def async_setup(self) -> None:
-        """Restore state and register listeners."""
+        device = dr.async_get(self.hass).async_get_or_create(
+            config_entry_id=self.entry.entry_id,
+            identifiers={(DOMAIN, self.entry.entry_id)},
+            name=self.entry.title,
+            manufacturer="sysam68",
+            model="Virtual drip irrigation controller",
+        )
+        self.parent_device_id = device.id
         if stored := await self._store.async_load():
             self.values.update(stored.get("values", {}))
             self.automatic_mode = stored.get("automatic_mode", True)
             self.unlocked = stored.get("unlocked", True)
-            if raw_time := stored.get("start_time"):
-                self.start_time = dt_util.parse_time(raw_time) or DEFAULT_START_TIME
-
+            self._last_rain_end = self._parse_datetime(stored.get("last_rain_end"))
+            self._last_cycle = self._parse_datetime(stored.get("last_cycle"))
+        entities = [
+            self.pump_switch,
+            *(bed.data[CONF_SOIL_SENSOR] for bed in self.beds.values()),
+        ]
+        if self.rain_sensor:
+            entities.append(self.rain_sensor)
         self._unsubscribers.append(
             async_track_state_change_event(
-                self.hass,
-                [self.soil_sensor, self.pump_switch],
-                self._async_source_changed,
+                self.hass, list(set(entities)), self._async_source_changed
             )
         )
         self._unsubscribers.append(
@@ -79,163 +200,250 @@ class DripIrrigationController:
         )
         self._evaluate_water_safety()
 
+    @staticmethod
+    def _parse_datetime(value: str | None) -> datetime | None:
+        return dt_util.parse_datetime(value) if value else None
+
     async def async_shutdown(self) -> None:
-        """Stop listeners and persist state."""
         for unsubscribe in self._unsubscribers:
             unsubscribe()
-        self._unsubscribers.clear()
         await self._store.async_save(self._storage_data())
 
     @callback
-    def async_add_listener(self, listener: Callable[[], None]) -> Callable[[], None]:
-        """Add an entity update listener."""
+    def restore_used_plant_profiles(self) -> bool:
+        """Restore a custom profile if HA removed it while a bed still uses it."""
+        existing = {
+            subentry.unique_id or subentry.subentry_id
+            for subentry in self.entry.subentries.values()
+            if subentry.subentry_type == SUBENTRY_PLANT_PROFILE
+        }
+        referenced = {
+            plant_id
+            for subentry in self.entry.subentries.values()
+            if subentry.subentry_type == SUBENTRY_BED
+            for plant_id in subentry.data.get(CONF_PLANTS, [])
+        }
+        missing = (referenced & self._custom_plant_subentries.keys()) - existing
+        for profile_id in missing:
+            self.hass.config_entries.async_add_subentry(
+                self.entry, self._custom_plant_subentries[profile_id]
+            )
+            _LOGGER.warning(
+                "Restored custom plant profile %s because a bed still uses it",
+                profile_id,
+            )
+        return bool(missing)
+
+    @callback
+    def async_add_listener(self, listener):
         self._listeners.add(listener)
-
-        @callback
-        def remove_listener() -> None:
-            self._listeners.discard(listener)
-
-        return remove_listener
+        return lambda: self._listeners.discard(listener)
 
     @callback
     def _notify(self) -> None:
         for listener in self._listeners:
             listener()
 
-    @callback
-    def _save_later(self) -> None:
-        self._store.async_delay_save(self._storage_data, 10)
-
     def _storage_data(self) -> dict[str, Any]:
         return {
             "values": self.values,
             "automatic_mode": self.automatic_mode,
             "unlocked": self.unlocked,
-            "start_time": self.start_time.isoformat(),
+            "last_rain_end": self._last_rain_end.isoformat()
+            if self._last_rain_end
+            else None,
+            "last_cycle": self._last_cycle.isoformat() if self._last_cycle else None,
         }
 
-    @callback
-    def _async_source_changed(self, event: Event) -> None:
+    def _save_later(self) -> None:
+        self._store.async_delay_save(self._storage_data, 10)
+
+    async def _async_source_changed(self, event: Event) -> None:
+        entity_id = event.data["entity_id"]
+        old, new = event.data.get("old_state"), event.data.get("new_state")
+        if entity_id == self.rain_sensor:
+            was_raining = self._state_is_rain(old)
+            is_raining = self._state_is_rain(new)
+            if is_raining and self._automatic_cycle:
+                await self.async_stop()
+            if was_raining and not is_raining:
+                self._last_rain_end = dt_util.utcnow()
+                self._save_later()
         self._notify()
+
+    def _state_is_rain(self, state) -> bool:
+        if state is None or state.state in {"unknown", "unavailable", "off"}:
+            return False
+        if state.domain == "binary_sensor":
+            return state.state == STATE_ON
+        try:
+            return float(state.state) > self.rain_threshold
+        except ValueError:
+            return False
+
+    @property
+    def local_rain(self) -> bool:
+        return bool(
+            self.rain_sensor
+            and self._state_is_rain(self.hass.states.get(self.rain_sensor))
+        )
+
+    @property
+    def rain_blocked(self) -> bool:
+        if self.local_rain or self._forecast_rain >= self.forecast_threshold:
+            return True
+        return bool(
+            self._last_rain_end
+            and dt_util.utcnow() - self._last_rain_end < self.rain_cooldown
+        )
 
     @property
     def pump_is_on(self) -> bool:
-        """Return whether the configured Shelly switch is on."""
         return self.hass.states.is_state(self.pump_switch, STATE_ON)
 
     @property
-    def soil_moisture(self) -> float | None:
-        """Return current soil moisture."""
-        state = self.hass.states.get(self.soil_sensor)
-        if state is None or state.state in {"unknown", "unavailable"}:
-            return None
-        try:
-            return clamp(float(state.state), 0.0, 100.0)
-        except ValueError:
-            return None
-
-    @property
     def external_temperature(self) -> float | None:
-        """Return current external temperature."""
-        if not self.weather_entity:
-            return None
-        state = self.hass.states.get(self.weather_entity)
-        if state is None:
-            return None
-        value = state.attributes.get(ATTR_TEMPERATURE)
+        state = (
+            self.hass.states.get(self.weather_entity) if self.weather_entity else None
+        )
         try:
-            return float(value)
+            return float(state.attributes.get(ATTR_TEMPERATURE)) if state else None
         except TypeError, ValueError:
             return None
 
+    def bed_moisture(self, bed: BedRuntime) -> float | None:
+        state = self.hass.states.get(bed.data[CONF_SOIL_SENSOR])
+        try:
+            return (
+                clamp(float(state.state), 0, 100)
+                if state and state.state not in {"unknown", "unavailable"}
+                else None
+            )
+        except ValueError:
+            return None
+
+    def bed_demand(self, bed: BedRuntime) -> BedDemand:
+        data = bed.data
+        override = None
+        if all(
+            key in data
+            for key in (CONF_TARGET_MINIMUM, CONF_TARGET_IDEAL, CONF_TARGET_MAXIMUM)
+        ):
+            override = (
+                float(data[CONF_TARGET_MINIMUM]),
+                float(data[CONF_TARGET_IDEAL]),
+                float(data[CONF_TARGET_MAXIMUM]),
+            )
+        return calculate_bed_demand(
+            moisture=self.bed_moisture(bed),
+            plants=bed.plants,
+            substrate_volume_l=float(data[CONF_SUBSTRATE_VOLUME]),
+            retention_coefficient=float(data[CONF_RETENTION]),
+            dripper_flow_lph=bed.dripper_flow_lph,
+            dripper_count=int(data[CONF_DRIPPER_COUNT]),
+            priority=float(data[CONF_PRIORITY]),
+            temperature=self.external_temperature,
+            target_override=override,
+        )
+
+    @property
+    def global_duration(self) -> float:
+        return weighted_global_duration(
+            [self.bed_demand(bed) for bed in self.beds.values()]
+        )
+
+    def bed_under_served(self, bed: BedRuntime) -> bool:
+        """Return whether the shared-circuit compromise is too short for a bed."""
+        demand = self.bed_demand(bed)
+        return bool(
+            demand.compatible
+            and demand.duration_minutes > 0
+            and self.global_duration + 0.5 < demand.duration_minutes
+        )
+
+    def bed_overwatering_risk(self, bed: BedRuntime) -> bool:
+        """Return whether the shared-circuit compromise is too long for a bed."""
+        demand = self.bed_demand(bed)
+        return bool(
+            demand.compatible
+            and demand.duration_minutes > 0
+            and self.global_duration > demand.duration_minutes + 0.5
+        )
+
     @property
     def water_remaining_percentage(self) -> float:
-        """Return current reservoir percentage."""
         return water_percentage(
             self.values["water_remaining"], self.values["water_capacity"]
         )
 
     def set_value(self, key: str, value: float) -> None:
-        """Update a controller setting."""
         self.values[key] = value
-        if key in {
-            "water_remaining",
-            "water_capacity",
-            "refill_threshold",
-            "stop_threshold",
-        }:
-            self._evaluate_water_safety()
-        self._save_later()
-        self._notify()
-
-    def set_start_time(self, value) -> None:
-        """Update scheduled start time."""
-        self.start_time = value
+        self._evaluate_water_safety()
         self._save_later()
         self._notify()
 
     async def async_set_automatic_mode(self, enabled: bool) -> None:
-        """Change operating mode, stopping manual irrigation when enabling auto."""
         self.automatic_mode = enabled
-        if enabled:
+        if not enabled and self._automatic_cycle:
             await self.async_stop()
         self._save_later()
         self._notify()
 
-    async def async_start(self, duration: int | None = None) -> bool:
-        """Start an irrigation cycle."""
-        pump_state = self.hass.states.get(self.pump_switch)
+    async def async_start(
+        self, duration: int | None = None, *, automatic: bool = False
+    ) -> bool:
+        state = self.hass.states.get(self.pump_switch)
         if (
             not self.unlocked
-            or pump_state is None
-            or pump_state.state in {"unknown", "unavailable"}
+            or state is None
+            or state.state in {"unknown", "unavailable"}
         ):
             return False
-        if self.pump_is_on:
-            return True
-
-        self._automatic_cycle = duration is not None
+        self._automatic_cycle = automatic
+        self._timed_cycle = duration is not None
         requested = float(duration or 0)
-        self.values["required_duration"] = requested
-        self.values["remaining_duration"] = requested
+        self.values["required_duration"] = self.values["remaining_duration"] = requested
         await self.hass.services.async_call(
             "switch", "turn_on", {"entity_id": self.pump_switch}, blocking=True
         )
         self.values["daily_cycle_count"] += 1
+        if self._automatic_cycle:
+            self._last_cycle = dt_util.utcnow()
         self._save_later()
         self._notify()
         return True
 
     async def async_stop(self) -> None:
-        """Stop irrigation and clear the active duration."""
-        if self.hass.states.get(self.pump_switch) is not None:
+        if self.hass.states.get(self.pump_switch):
             await self.hass.services.async_call(
                 "switch", "turn_off", {"entity_id": self.pump_switch}, blocking=True
             )
         self._automatic_cycle = False
-        self.values["remaining_duration"] = 0.0
+        self._timed_cycle = False
+        self.values["remaining_duration"] = 0
         self._save_later()
         self._notify()
 
     async def async_run_automatic_cycle(self) -> bool:
-        """Start the computed automatic cycle when conditions allow it."""
-        moisture = self.soil_moisture
-        if (
-            not self.automatic_mode
-            or not self.unlocked
-            or moisture is None
-            or moisture >= self.values["high_moisture_threshold"]
+        now = dt_util.as_local(dt_util.utcnow())
+        if not (
+            self.window_start <= now.time().replace(tzinfo=None) <= self.window_end
         ):
             return False
-        duration = math.ceil(self.values["learned_duration"])
-        return await self.async_start(duration)
+        if not self.automatic_mode or not self.unlocked or self.rain_blocked:
+            return False
+        if (
+            self._last_cycle
+            and dt_util.utcnow() - self._last_cycle < self.minimum_interval
+        ):
+            return False
+        duration = math.ceil(self.global_duration)
+        return duration > 0 and await self.async_start(duration, automatic=True)
 
     async def async_test_cycle(self) -> bool:
-        """Start a one-minute test cycle."""
         return await self.async_start(1)
 
     def reset_water_level(self) -> None:
-        """Mark the reservoir as full and unlock irrigation."""
         self.values["water_remaining"] = self.values["water_capacity"]
         self.unlocked = True
         self.low_water_alert = False
@@ -243,34 +451,39 @@ class DripIrrigationController:
         self._notify()
 
     def reset_daily_counters(self) -> None:
-        """Reset daily usage metrics."""
         for key in (
             "daily_water_consumption",
             "daily_effective_duration",
             "daily_cycle_count",
         ):
-            self.values[key] = 0.0
+            self.values[key] = 0
         self._save_later()
         self._notify()
 
-    def update_learned_duration(self) -> None:
-        """Update adaptive duration from source measurements."""
-        moisture = self.soil_moisture
-        if moisture is None:
+    async def _update_forecast(self) -> None:
+        if not self.weather_entity:
+            self._forecast_rain = 0
             return
-        self.values["learned_duration"] = learned_duration(
-            previous=self.values["learned_duration"],
-            temperature=self.external_temperature or 0.0,
-            moisture=moisture,
-            low_threshold=self.values["low_moisture_threshold"],
-            high_threshold=self.values["high_moisture_threshold"],
-            flowerbox_volume=self.values["flowerbox_volume"],
-            flow_rate=self.values["flow_rate"],
-        )
-        self._save_later()
-        self._notify()
+        try:
+            response = await self.hass.services.async_call(
+                "weather",
+                "get_forecasts",
+                {"entity_id": self.weather_entity, "type": "hourly"},
+                blocking=True,
+                return_response=True,
+            )
+            forecasts = (
+                (response or {}).get(self.weather_entity, {}).get("forecast", [])[:12]
+            )
+            self._forecast_rain = sum(
+                float(item.get("precipitation") or 0) for item in forecasts
+            )
+            self._forecast_updated = dt_util.utcnow()
+        except Exception:  # noqa: BLE001 - HA service failure must not block irrigation
+            self._forecast_rain = 0
+            self._forecast_updated = dt_util.utcnow()
+            _LOGGER.warning("Unable to retrieve weather forecast", exc_info=True)
 
-    @callback
     def _evaluate_water_safety(self) -> None:
         percentage = self.water_remaining_percentage
         self.low_water_alert = percentage <= self.values["refill_threshold"]
@@ -280,40 +493,30 @@ class DripIrrigationController:
             self.hass.async_create_task(self.async_stop())
 
     async def _async_minute_tick(self, now) -> None:
-        """Update metrics, safety, learning, reset, and schedule once per minute."""
-        local_now = dt_util.as_local(now)
-        if local_now.hour == 0 and local_now.minute == 0:
+        local = dt_util.as_local(now)
+        if local.hour == 0 and local.minute == 0:
             self.reset_daily_counters()
-
-        learning_key = (local_now.toordinal(), local_now.hour, local_now.minute)
-        if local_now.hour % 4 == 0 and local_now.minute == 0:
-            if self._last_learning_key != learning_key:
-                self._last_learning_key = learning_key
-                self.update_learned_duration()
-
-        if (
-            local_now.time().hour == self.start_time.hour
-            and local_now.time().minute == self.start_time.minute
-            and self._last_scheduled_date != local_now.date()
-        ):
-            self._last_scheduled_date = local_now.date()
+        if local.minute % 5 == 0:
+            if (
+                not self._forecast_updated
+                or dt_util.utcnow() - self._forecast_updated >= timedelta(hours=1)
+            ):
+                await self._update_forecast()
             await self.async_run_automatic_cycle()
-
         if not self.pump_is_on:
             return
-
-        consumption = self.values["flow_rate"] / 60.0
+        consumption = self.values["flow_rate"] / 60
         self.values["daily_water_consumption"] += consumption
         self.values["water_remaining"] = max(
-            0.0, self.values["water_remaining"] - consumption
+            0, self.values["water_remaining"] - consumption
         )
         self.values["daily_effective_duration"] += 1
-        if self._automatic_cycle:
+        if self._timed_cycle:
             self.values["remaining_duration"] = max(
-                0.0, self.values["remaining_duration"] - 1
+                0, self.values["remaining_duration"] - 1
             )
         self._evaluate_water_safety()
-        if self._automatic_cycle and self.values["remaining_duration"] <= 0:
+        if self._timed_cycle and self.values["remaining_duration"] <= 0:
             await self.async_stop()
             return
         self._save_later()

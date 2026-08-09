@@ -4,10 +4,10 @@
   "codeowners": ["@sysam68"],
   "config_flow": true,
   "documentation": "https://github.com/sysam68/ha-dripIrrigation",
-  "integration_type": "device",
+  "integration_type": "hub",
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/sysam68/ha-dripIrrigation/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "0.1.0"
+  "version": "0.2.0"
 }
