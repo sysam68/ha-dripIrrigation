@@ -38,8 +38,20 @@ Assistant, and use the same configuration flow.
 
 ## Behavior
 
-- Built-in catalog of ten plants and fixed 1, 2, 4, and 8 L/h drippers, plus
-  adjustable drippers and custom plant profiles.
+- Built-in catalog of ten plants and the actual GARDENA equipment: 2 L/h inline
+  drip head (13317-20), adjustable 1–8 L/h inline drip head (13314-20), and
+  small-area spray nozzle (13316-20).
+- The spray nozzle's flow is user-configured because GARDENA specifies its
+  adjustable Ø 10–40 cm coverage but does not publish a nominal flow rate.
+
+| Equipment | Official product image | Flow |
+| --- | --- | --- |
+| [GARDENA Inline Drip Head 13317-20](https://www.gardena.com/int/products/watering/micro-drip-system/inline-drip-head/970629401.html) | <img src="https://media.husqvarnagroup.com/image/XA-280087.png" alt="GARDENA Inline Drip Head 2 L/h" width="140"> | 2 L/h |
+| [GARDENA Adjustable Inline Drip Head 13314-20](https://www.gardena.com/int/products/watering/micro-drip-system/adjustable-inline-drip-head/970629001.html) | <img src="https://media.husqvarnagroup.com/image/PK-801248.png" alt="GARDENA Adjustable Inline Drip Head 1–8 L/h" width="140"> | 1–8 L/h |
+| [GARDENA Small Area Spray Nozzle 13316-20](https://www.gardena.com/int/products/watering/micro-drip-system/small-area-spray-nozzle/970629301.html) | <img src="https://media.husqvarnagroup.com/image/IP-644157.png" alt="GARDENA Small Area Spray Nozzle" width="140"> | User-measured |
+
+Product images are loaded from GARDENA's official media host and are not
+redistributed by this repository.
 - Per-bed substrate volume, retention, dripper count, priority, plants, and
   optional target overrides.
 - Plant target intersection; incompatible beds are excluded from automation.

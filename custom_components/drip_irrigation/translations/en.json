@@ -38,6 +38,10 @@
   },
   "config_subentries": {
     "bed": {
+      "entry_type": "Planting bed",
+      "initiate_flow": {
+        "user": "Add planting bed"
+      },
       "title": "Planting bed",
       "step": {
         "user": {
@@ -50,7 +54,7 @@
             "retention_coefficient": "Substrate retention",
             "dripper_profile": "Dripper type",
             "dripper_count": "Dripper count",
-            "custom_flow_lph": "Adjustable flow (L/h)",
+            "custom_flow_lph": "Configured flow for adjustable dripper or spray nozzle (L/h)",
             "priority": "Priority",
             "target_minimum": "Minimum target (optional)",
             "target_ideal": "Ideal target (optional)",
@@ -68,7 +72,7 @@
             "retention_coefficient": "Substrate retention",
             "dripper_profile": "Dripper type",
             "dripper_count": "Dripper count",
-            "custom_flow_lph": "Adjustable flow (L/h)",
+            "custom_flow_lph": "Configured flow for adjustable dripper or spray nozzle (L/h)",
             "priority": "Priority",
             "target_minimum": "Minimum target (optional)",
             "target_ideal": "Ideal target (optional)",
@@ -79,6 +83,10 @@
       }
     },
     "plant_profile": {
+      "entry_type": "Custom plant profile",
+      "initiate_flow": {
+        "user": "Add custom plant profile"
+      },
       "title": "Custom plant",
       "step": {
         "user": {

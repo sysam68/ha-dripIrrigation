@@ -25,7 +25,7 @@ from homeassistant.helpers.selector import (
     TimeSelector,
 )
 
-from .catalog import load_plant_catalog
+from .catalog import load_dripper_catalog, load_plant_catalog
 from .const import (
     CONF_CUSTOM_FLOW,
     CONF_DRIPPER_COUNT,
@@ -182,6 +182,14 @@ class BedSubentryFlow(ConfigSubentryFlow):
             }
             for key, value in plants.items()
         ]
+        language = self.hass.config.language
+        dripper_options = [
+            {
+                "value": profile.id,
+                "label": profile.name.get(language, profile.name["en"]),
+            }
+            for profile in load_dripper_catalog().values()
+        ]
         return vol.Schema(
             {
                 vol.Required(
@@ -204,18 +212,8 @@ class BedSubentryFlow(ConfigSubentryFlow):
                 ): NumberSelector(NumberSelectorConfig(min=0.1, max=1.5, step=0.1)),
                 vol.Required(
                     CONF_DRIPPER_PROFILE,
-                    default=defaults.get(CONF_DRIPPER_PROFILE, "fixed_2"),
-                ): SelectSelector(
-                    SelectSelectorConfig(
-                        options=[
-                            "fixed_1",
-                            "fixed_2",
-                            "fixed_4",
-                            "fixed_8",
-                            "adjustable",
-                        ]
-                    )
-                ),
+                    default=defaults.get(CONF_DRIPPER_PROFILE, "gardena_inline_2"),
+                ): SelectSelector(SelectSelectorConfig(options=dripper_options)),
                 vol.Required(
                     CONF_DRIPPER_COUNT, default=defaults.get(CONF_DRIPPER_COUNT, 2)
                 ): NumberSelector(NumberSelectorConfig(min=1, max=50, step=1)),

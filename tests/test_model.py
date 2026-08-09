@@ -26,13 +26,23 @@ def test_catalogs_have_unique_valid_profiles() -> None:
     drippers = load_dripper_catalog()
     assert len(plants) == 10
     assert "camellia_japonica" in plants
-    assert set(drippers) == {"fixed_1", "fixed_2", "fixed_4", "fixed_8", "adjustable"}
-    assert [drippers[f"fixed_{flow}"].flow_lph for flow in (1, 2, 4, 8)] == [
-        1,
-        2,
-        4,
-        8,
-    ]
+    assert set(drippers) == {
+        "gardena_inline_2",
+        "gardena_adjustable_inline_1_8",
+        "gardena_small_area_spray",
+    }
+    assert drippers["gardena_inline_2"].flow_lph == 2
+    assert not drippers["gardena_inline_2"].adjustable
+    assert drippers["gardena_adjustable_inline_1_8"].adjustable
+    assert drippers["gardena_small_area_spray"].flow_lph == 0
+    assert all(
+        profile.product_url.startswith("https://www.gardena.com/")
+        for profile in drippers.values()
+    )
+    assert all(
+        profile.image_url.startswith("https://media.husqvarnagroup.com/")
+        for profile in drippers.values()
+    )
     assert all(
         plant.moisture_minimum < plant.moisture_ideal < plant.moisture_maximum
         for plant in plants.values()

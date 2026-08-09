@@ -47,6 +47,9 @@ class DripperProfile:
 
     id: str
     name: dict[str, str]
+    reference: str
+    product_url: str
+    image_url: str
     flow_lph: float
     adjustable: bool
 
@@ -56,6 +59,9 @@ class DripperProfile:
         return cls(
             data["id"],
             dict(data["name"]),
+            data["reference"],
+            data["product_url"],
+            data["image_url"],
             float(data["flow_lph"]),
             bool(data["adjustable"]),
         )
