@@ -27,7 +27,9 @@ class DripIrrigationAutomaticMode(DripIrrigationEntity, SwitchEntity):
     """Automatic irrigation mode."""
 
     entity_description = SwitchEntityDescription(
-        key="automatic_mode", translation_key="automatic_mode"
+        key="automatic_mode",
+        translation_key="automatic_mode",
+        icon="mdi:calendar-sync",
     )
 
     def __init__(self, entry: DripIrrigationConfigEntry) -> None:
@@ -52,7 +54,9 @@ class DripIrrigationManualCommand(DripIrrigationEntity, SwitchEntity):
     """Manual pump command."""
 
     entity_description = SwitchEntityDescription(
-        key="manual_command", translation_key="manual_command"
+        key="manual_command",
+        translation_key="manual_command",
+        icon="mdi:water-pump",
     )
 
     def __init__(self, entry: DripIrrigationConfigEntry) -> None:

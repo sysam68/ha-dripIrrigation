@@ -23,6 +23,7 @@ DESCRIPTIONS = (
     DripIrrigationNumberDescription(
         key="water_capacity",
         translation_key="water_capacity",
+        icon="mdi:storage-tank",
         native_min_value=0,
         native_max_value=500,
         native_step=10,
@@ -32,6 +33,7 @@ DESCRIPTIONS = (
     DripIrrigationNumberDescription(
         key="water_remaining",
         translation_key="water_remaining",
+        icon="mdi:cup-water",
         native_min_value=0,
         native_max_value=500,
         native_step=0.1,
@@ -41,6 +43,7 @@ DESCRIPTIONS = (
     DripIrrigationNumberDescription(
         key="refill_threshold",
         translation_key="refill_threshold",
+        icon="mdi:water-plus-outline",
         native_min_value=10,
         native_max_value=50,
         native_step=1,
@@ -50,6 +53,7 @@ DESCRIPTIONS = (
     DripIrrigationNumberDescription(
         key="stop_threshold",
         translation_key="stop_threshold",
+        icon="mdi:water-off-outline",
         native_min_value=5,
         native_max_value=30,
         native_step=1,
@@ -59,6 +63,7 @@ DESCRIPTIONS = (
     DripIrrigationNumberDescription(
         key="flow_rate",
         translation_key="flow_rate",
+        icon="mdi:pump",
         native_min_value=1,
         native_max_value=100,
         native_step=0.5,
