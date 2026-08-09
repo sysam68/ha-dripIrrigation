@@ -63,6 +63,12 @@ def test_controller_settings_use_home_assistant_entity_groups() -> None:
     )
 
 
+def test_operational_switches_are_grouped_with_controls() -> None:
+    """Automatic and manual modes stay in the main Home Assistant controls."""
+    assert DripIrrigationAutomaticMode.entity_description.entity_category is None
+    assert DripIrrigationManualCommand.entity_description.entity_category is None
+
+
 def test_total_network_flow_is_exposed_as_read_only_sensor() -> None:
     """Calculated network flow must not be editable."""
     assert "flow_rate" not in {description.key for description in NUMBER_DESCRIPTIONS}

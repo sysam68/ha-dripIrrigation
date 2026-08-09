@@ -13,7 +13,8 @@
           "minimum_interval_hours": "Délai minimal entre cycles (h)",
           "forecast_rain_threshold": "Seuil de pluie prévue sur 12 h (mm)",
           "local_rain_threshold": "Seuil pluie locale numérique",
-          "rain_cooldown_hours": "Blocage après pluie (h)"
+          "rain_cooldown_hours": "Blocage après pluie (h)",
+          "sensor_fallback_hours": "Délai de secours de la sonde d'humidité (h)"
         }
       },
       "reconfigure": {
@@ -27,7 +28,8 @@
           "minimum_interval_hours": "Délai minimal entre cycles (h)",
           "forecast_rain_threshold": "Seuil de pluie prévue sur 12 h (mm)",
           "local_rain_threshold": "Seuil pluie locale numérique",
-          "rain_cooldown_hours": "Blocage après pluie (h)"
+          "rain_cooldown_hours": "Blocage après pluie (h)",
+          "sensor_fallback_hours": "Délai de secours de la sonde d'humidité (h)"
         }
       }
     },
@@ -48,7 +50,7 @@
           "title": "Ajouter un bac",
           "data": {
             "name": "Nom",
-            "soil_sensor": "Sonde d'humidité",
+            "soil_sensor": "Sonde d'humidité (facultative)",
             "plants": "Plantes",
             "substrate_volume_l": "Volume de substrat (L)",
             "retention_coefficient": "Rétention du substrat",
@@ -63,7 +65,7 @@
           "title": "Modifier le bac",
           "data": {
             "name": "Nom",
-            "soil_sensor": "Sonde d'humidité",
+            "soil_sensor": "Sonde d'humidité (facultative)",
             "plants": "Plantes",
             "substrate_volume_l": "Volume de substrat (L)",
             "retention_coefficient": "Rétention du substrat",
@@ -230,6 +232,15 @@
       },
       "bed_soil_moisture": {
         "name": "Humidité"
+      },
+      "bed_moisture_source": {
+        "name": "Source d'humidité",
+        "state": {
+          "measured": "Mesurée",
+          "nominal": "Nominale sans sonde",
+          "fallback": "Secours de la sonde",
+          "unavailable": "Sonde indisponible"
+        }
       },
       "bed_target_minimum": {
         "name": "Cible minimale"

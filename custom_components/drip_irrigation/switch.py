@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
-from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import DripIrrigationConfigEntry
@@ -31,7 +30,6 @@ class DripIrrigationAutomaticMode(DripIrrigationEntity, SwitchEntity):
         key="automatic_mode",
         translation_key="automatic_mode",
         icon="mdi:calendar-sync",
-        entity_category=EntityCategory.CONFIG,
     )
 
     def __init__(self, entry: DripIrrigationConfigEntry) -> None:

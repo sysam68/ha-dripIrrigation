@@ -31,6 +31,7 @@ from .const import (
     CONF_RAIN_COOLDOWN_HOURS,
     CONF_RAIN_SENSOR,
     CONF_RETENTION,
+    CONF_SENSOR_FALLBACK_HOURS,
     CONF_SOIL_SENSOR,
     CONF_SUBSTRATE_VOLUME,
     CONF_TARGET_IDEAL,
@@ -91,6 +92,9 @@ class DripIrrigationController:
         self.rain_cooldown = timedelta(
             hours=float(entry.data.get(CONF_RAIN_COOLDOWN_HOURS, 12))
         )
+        self.sensor_fallback_delay = timedelta(
+            hours=float(entry.data.get(CONF_SENSOR_FALLBACK_HOURS, 12))
+        )
         self.values = dict(DEFAULTS)
         self.automatic_mode, self.unlocked, self.low_water_alert = True, True, False
         self._automatic_cycle = False
@@ -101,6 +105,7 @@ class DripIrrigationController:
         self._last_cycle: datetime | None = None
         self._forecast_rain = 0.0
         self._forecast_updated: datetime | None = None
+        self._moisture_unavailable_since: dict[str, datetime] = {}
         self._store: Store[dict[str, Any]] = Store(
             hass, 2, f"{DOMAIN}.{entry.entry_id}"
         )
@@ -176,15 +181,22 @@ class DripIrrigationController:
             self.unlocked = stored.get("unlocked", True)
             self._last_rain_end = self._parse_datetime(stored.get("last_rain_end"))
             self._last_cycle = self._parse_datetime(stored.get("last_cycle"))
-        entities = [
-            self.pump_switch,
-            *(bed.data[CONF_SOIL_SENSOR] for bed in self.beds.values()),
-        ]
-        if self.rain_sensor:
-            entities.append(self.rain_sensor)
+            self._restore_moisture_unavailable_since(stored)
+        unavailable_changed = False
+        for bed in self.beds.values():
+            sensor = bed.data.get(CONF_SOIL_SENSOR)
+            if not sensor:
+                continue
+            if self._moisture_from_state(self.hass.states.get(sensor)) is not None:
+                unavailable_changed |= (
+                    self._moisture_unavailable_since.pop(bed.id, None) is not None
+                )
+            elif bed.id not in self._moisture_unavailable_since:
+                self._moisture_unavailable_since[bed.id] = dt_util.utcnow()
+                unavailable_changed = True
         self._unsubscribers.append(
             async_track_state_change_event(
-                self.hass, list(set(entities)), self._async_source_changed
+                self.hass, self._source_entities(), self._async_source_changed
             )
         )
         self._unsubscribers.append(
@@ -193,10 +205,35 @@ class DripIrrigationController:
             )
         )
         self._evaluate_water_safety()
+        if unavailable_changed:
+            self._save_later()
 
     @staticmethod
     def _parse_datetime(value: str | None) -> datetime | None:
         return dt_util.parse_datetime(value) if value else None
+
+    def _restore_moisture_unavailable_since(self, stored: dict[str, Any]) -> None:
+        """Restore persisted sensor outage timestamps for existing beds."""
+        self._moisture_unavailable_since = {
+            bed_id: parsed
+            for bed_id, value in stored.get("moisture_unavailable_since", {}).items()
+            if (parsed := self._parse_datetime(value)) is not None
+            and bed_id in self.beds
+        }
+
+    def _source_entities(self) -> list[str]:
+        """Return physical entities observed by the controller."""
+        entities = {
+            self.pump_switch,
+            *(
+                sensor
+                for bed in self.beds.values()
+                if (sensor := bed.data.get(CONF_SOIL_SENSOR))
+            ),
+        }
+        if self.rain_sensor:
+            entities.add(self.rain_sensor)
+        return list(entities)
 
     async def async_shutdown(self) -> None:
         for unsubscribe in self._unsubscribers:
@@ -247,6 +284,10 @@ class DripIrrigationController:
             if self._last_rain_end
             else None,
             "last_cycle": self._last_cycle.isoformat() if self._last_cycle else None,
+            "moisture_unavailable_since": {
+                bed_id: value.isoformat()
+                for bed_id, value in self._moisture_unavailable_since.items()
+            },
         }
 
     def _save_later(self) -> None:
@@ -263,6 +304,19 @@ class DripIrrigationController:
             if was_raining and not is_raining:
                 self._last_rain_end = dt_util.utcnow()
                 self._save_later()
+        unavailable_changed = False
+        for bed in self.beds.values():
+            if bed.data.get(CONF_SOIL_SENSOR) != entity_id:
+                continue
+            if self._moisture_from_state(new) is not None:
+                unavailable_changed |= (
+                    self._moisture_unavailable_since.pop(bed.id, None) is not None
+                )
+            elif bed.id not in self._moisture_unavailable_since:
+                self._moisture_unavailable_since[bed.id] = dt_util.utcnow()
+                unavailable_changed = True
+        if unavailable_changed:
+            self._save_later()
         self._notify()
 
     def _state_is_rain(self, state) -> bool:
@@ -354,15 +408,43 @@ class DripIrrigationController:
             return None
 
     def bed_moisture(self, bed: BedRuntime) -> float | None:
-        state = self.hass.states.get(bed.data[CONF_SOIL_SENSOR])
+        sensor = bed.data.get(CONF_SOIL_SENSOR)
+        return (
+            self._moisture_from_state(self.hass.states.get(sensor)) if sensor else None
+        )
+
+    @staticmethod
+    def _moisture_from_state(state) -> float | None:
+        """Return a finite percentage from a moisture sensor state."""
         try:
-            return (
-                clamp(float(state.state), 0, 100)
+            value = (
+                float(state.state)
                 if state and state.state not in {"unknown", "unavailable"}
                 else None
             )
-        except ValueError:
+            return (
+                clamp(value, 0, 100)
+                if value is not None and math.isfinite(value)
+                else None
+            )
+        except TypeError, ValueError:
             return None
+
+    def bed_moisture_source(self, bed: BedRuntime) -> str:
+        """Return whether demand uses measured, nominal, or fallback moisture."""
+        sensor = bed.data.get(CONF_SOIL_SENSOR)
+        if not sensor:
+            return "nominal"
+        if self.bed_moisture(bed) is not None:
+            return "measured"
+        unavailable_since = self._moisture_unavailable_since.get(bed.id)
+        if unavailable_since is None:
+            self._moisture_unavailable_since[bed.id] = dt_util.utcnow()
+            self._save_later()
+            return "unavailable"
+        if dt_util.utcnow() - unavailable_since >= self.sensor_fallback_delay:
+            return "fallback"
+        return "unavailable"
 
     def bed_demand(self, bed: BedRuntime) -> BedDemand:
         data = bed.data
@@ -376,6 +458,7 @@ class DripIrrigationController:
                 float(data[CONF_TARGET_IDEAL]),
                 float(data[CONF_TARGET_MAXIMUM]),
             )
+        moisture_source = self.bed_moisture_source(bed)
         return calculate_bed_demand(
             moisture=self.bed_moisture(bed),
             plants=bed.plants,
@@ -386,6 +469,7 @@ class DripIrrigationController:
             priority=float(data[CONF_PRIORITY]),
             temperature=self.external_temperature,
             target_override=override,
+            use_nominal_moisture=moisture_source in {"nominal", "fallback"},
         )
 
     @property
@@ -545,6 +629,7 @@ class DripIrrigationController:
             ):
                 await self._update_forecast()
             await self.async_run_automatic_cycle()
+            self._notify()
         if not self.pump_is_on:
             return
         consumption = self.total_network_flow / 60

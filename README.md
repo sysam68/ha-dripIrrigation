@@ -1,7 +1,7 @@
 # Drip Irrigation for Home Assistant
 
-`ha-dripIrrigation` is a custom Home Assistant integration that turns existing
-soil-moisture sensors and one pump switch into a multi-bed drip-irrigation
+`ha-dripIrrigation` is a custom Home Assistant integration that turns one pump
+switch and optional soil-moisture sensors into a multi-bed drip-irrigation
 controller.
 
 The original use case uses:
@@ -27,8 +27,8 @@ of your Home Assistant configuration, restart Home Assistant, then select:
 **Settings → Devices & services → Add integration → Drip Irrigation**
 
 Choose the pump switch and optional weather/rain entities. Then open the
-integration and add one or more **Planting bed** subentries. A sensor is
-required for each bed but may be shared by several beds.
+integration and add one or more **Planting bed** subentries. A moisture sensor
+is optional and may be shared by several beds.
 
 ### HACS custom repository
 
@@ -57,6 +57,12 @@ redistributed by this repository.
 - Plant target intersection; incompatible beds are excluded from automation.
 - Per-bed deficit, required volume, installed flow, recommended duration, and
   watering-status sensors.
+- Sensorless beds use a nominal deficit from the shared minimum plant target.
+  A configured sensor that remains unavailable uses the same fallback after a
+  persistent configurable delay of 12 hours by default.
+- A per-bed moisture-source sensor distinguishes measured, nominal, fallback,
+  and unavailable operation without presenting estimated moisture as a physical
+  reading.
 - A weighted shared-circuit duration capped at 30 minutes, with under-watering
   and over-watering risk indicators for each bed.
 - Automatic cycles evaluated every five minutes in the configurable 05:00–08:00
@@ -78,7 +84,8 @@ redistributed by this repository.
 - Home Assistant must be running for scheduling, timing, and safety logic.
 - One controller instance and one shared pump circuit are supported. A reserved
   per-bed valve entity can be recorded but is not controlled in this version.
-- Soil sensors must expose numeric percentage states.
+- Configured soil sensors must expose numeric percentage states. Invalid or
+  unavailable states start the configured fallback delay.
 - A custom plant profile referenced by a bed is restored if removal is
   attempted. Reconfigure the bed first when the profile must be deleted.
 
