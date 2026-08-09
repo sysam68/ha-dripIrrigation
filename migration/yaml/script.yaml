@@ -1,0 +1,161 @@
+drip_irrigation_start:
+  alias: "Irrigation - Démarrer"
+  description: "Démarre la prise et gère la durée et les métriques du cycle."
+  mode: restart
+  fields:
+    duration:
+      description: "Durée automatique en minutes. Zéro signifie mode manuel."
+      example: 10
+  sequence:
+    - variables:
+        pump_entity: "{{ states('input_text.drip_irrigation_pump_entity') }}"
+        requested_minutes: "{{ duration | default(0) | int(0) }}"
+    - condition: template
+      value_template: >-
+        {{ is_state('input_boolean.drip_irrigation_unlocked', 'on')
+           and pump_entity in states
+           and states(pump_entity) not in ['unknown', 'unavailable'] }}
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.drip_irrigation_required_duration
+      data:
+        value: "{{ requested_minutes }}"
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.drip_irrigation_remaining_duration
+      data:
+        value: "{{ requested_minutes }}"
+    - action: switch.turn_on
+      target:
+        entity_id: "{{ pump_entity }}"
+    - action: input_number.increment
+      target:
+        entity_id: input_number.drip_irrigation_daily_cycle_count
+    - repeat:
+        while:
+          - condition: template
+            value_template: >-
+              {{ is_state(pump_entity, 'on')
+                 and is_state('input_boolean.drip_irrigation_unlocked', 'on')
+                 and (requested_minutes == 0 or repeat.index <= requested_minutes) }}
+        sequence:
+          - delay: "00:01:00"
+          - condition: template
+            value_template: "{{ is_state(pump_entity, 'on') }}"
+          - variables:
+              consumed: "{{ states('input_number.drip_irrigation_flow_rate') | float(0) / 60 }}"
+              remaining: >-
+                {{ [0, states('input_number.drip_irrigation_water_remaining') | float(0)
+                      - (states('input_number.drip_irrigation_flow_rate') | float(0) / 60)] | max }}
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.drip_irrigation_daily_water_consumption
+            data:
+              value: >-
+                {{ states('input_number.drip_irrigation_daily_water_consumption') | float(0) + consumed }}
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.drip_irrigation_water_remaining
+            data:
+              value: "{{ remaining }}"
+          - action: input_number.increment
+            target:
+              entity_id: input_number.drip_irrigation_daily_effective_duration
+          - if:
+              - condition: template
+                value_template: "{{ requested_minutes > 0 }}"
+            then:
+              - action: input_number.set_value
+                target:
+                  entity_id: input_number.drip_irrigation_remaining_duration
+                data:
+                  value: "{{ [requested_minutes - repeat.index, 0] | max }}"
+    - action: switch.turn_off
+      target:
+        entity_id: "{{ pump_entity }}"
+    - action: input_boolean.turn_off
+      target:
+        entity_id: input_boolean.drip_irrigation_manual_command
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.drip_irrigation_remaining_duration
+      data:
+        value: 0
+
+drip_irrigation_stop:
+  alias: "Irrigation - Arrêter"
+  mode: restart
+  sequence:
+    - variables:
+        pump_entity: "{{ states('input_text.drip_irrigation_pump_entity') }}"
+    - if:
+        - condition: template
+          value_template: "{{ pump_entity in states }}"
+      then:
+        - action: switch.turn_off
+          target:
+            entity_id: "{{ pump_entity }}"
+    - action: input_boolean.turn_off
+      target:
+        entity_id: input_boolean.drip_irrigation_manual_command
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.drip_irrigation_remaining_duration
+      data:
+        value: 0
+
+drip_irrigation_automatic_cycle:
+  alias: "Irrigation - Cycle automatique"
+  mode: single
+  sequence:
+    - condition: state
+      entity_id: input_boolean.drip_irrigation_automatic_mode
+      state: "on"
+    - condition: state
+      entity_id: input_boolean.drip_irrigation_unlocked
+      state: "on"
+    - condition: numeric_state
+      entity_id: sensor.irrigation_humidite_du_sol
+      below: input_number.drip_irrigation_high_moisture_threshold
+    - variables:
+        duration: "{{ states('input_number.drip_irrigation_learned_duration') | float(2) | round(0, 'ceil') | int }}"
+    - action: script.drip_irrigation_start
+      data:
+        duration: "{{ duration }}"
+
+drip_irrigation_test:
+  alias: "Irrigation - Test 1 minute"
+  mode: single
+  sequence:
+    - action: script.drip_irrigation_start
+      data:
+        duration: 1
+
+drip_irrigation_reset_water_level:
+  alias: "Irrigation - Remplir la réserve"
+  mode: restart
+  sequence:
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.drip_irrigation_water_remaining
+      data:
+        value: "{{ states('input_number.drip_irrigation_water_capacity') | float(0) }}"
+    - action: input_boolean.turn_on
+      target:
+        entity_id: input_boolean.drip_irrigation_unlocked
+    - action: input_boolean.turn_off
+      target:
+        entity_id: input_boolean.drip_irrigation_low_water_alert
+
+drip_irrigation_reset_daily_counters:
+  alias: "Irrigation - Réinitialiser les compteurs journaliers"
+  mode: restart
+  sequence:
+    - action: input_number.set_value
+      target:
+        entity_id:
+          - input_number.drip_irrigation_daily_water_consumption
+          - input_number.drip_irrigation_daily_effective_duration
+          - input_number.drip_irrigation_daily_cycle_count
+      data:
+        value: 0

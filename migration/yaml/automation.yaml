@@ -1,0 +1,148 @@
+- id: drip_irrigation_scheduled_start
+  alias: "Irrigation - Démarrage planifié"
+  description: "Lance le cycle automatique à l'heure configurée."
+  triggers:
+    - trigger: time
+      at: input_datetime.drip_irrigation_start_time
+  conditions: []
+  actions:
+    - action: script.drip_irrigation_automatic_cycle
+  mode: single
+
+- id: drip_irrigation_update_learned_duration
+  alias: "Irrigation - Mise à jour de la durée apprise"
+  description: "Transpose le calcul adaptatif ESPHome toutes les quatre heures."
+  triggers:
+    - trigger: time_pattern
+      hours: "/4"
+  conditions:
+    - condition: template
+      value_template: "{{ states('sensor.irrigation_humidite_du_sol') not in ['unknown', 'unavailable'] }}"
+  actions:
+    - variables:
+        previous: "{{ states('input_number.drip_irrigation_learned_duration') | float(10) }}"
+        temperature_factor: "{{ states('sensor.irrigation_temperature_exterieure') | float(0) * 0.1 }}"
+        moisture: "{{ states('sensor.irrigation_humidite_du_sol') | float(50) }}"
+        low: "{{ states('input_number.drip_irrigation_low_moisture_threshold') | float(30) }}"
+        high: "{{ states('input_number.drip_irrigation_high_moisture_threshold') | float(50) }}"
+        volume: "{{ states('input_number.drip_irrigation_flowerbox_volume') | float(116) }}"
+        flow: "{{ states('input_number.drip_irrigation_flow_rate') | float(32.5) }}"
+        moisture_factor: >-
+          {% if moisture < low %}
+            {{ ((low - moisture) ** 0.7) * 0.05 }}
+          {% elif moisture > high %}
+            -5
+          {% else %}
+            0
+          {% endif %}
+        water_needed: "{{ volume * (low - moisture) / 100 }}"
+        irrigation_time_needed: "{{ [water_needed / flow if flow > 0 else 0, 30] | min }}"
+        candidate: >-
+          {{ [2, [0.8 * previous + 0.2 * (temperature_factor +
+             (moisture_factor | float) + (irrigation_time_needed | float)), 30] | min] | max }}
+    - if:
+        - condition: template
+          value_template: "{{ ((candidate | float) - previous) | abs > 0.5 }}"
+      then:
+        - action: input_number.set_value
+          target:
+            entity_id: input_number.drip_irrigation_learned_duration
+          data:
+            value: "{{ candidate | float | round(1) }}"
+  mode: restart
+
+- id: drip_irrigation_manual_command
+  alias: "Irrigation - Commande manuelle"
+  triggers:
+    - trigger: state
+      entity_id: input_boolean.drip_irrigation_manual_command
+  conditions: []
+  actions:
+    - choose:
+        - conditions:
+            - condition: state
+              entity_id: input_boolean.drip_irrigation_manual_command
+              state: "on"
+            - condition: state
+              entity_id: input_boolean.drip_irrigation_automatic_mode
+              state: "off"
+          sequence:
+            - action: script.drip_irrigation_start
+              data:
+                duration: 0
+      default:
+        - action: script.drip_irrigation_stop
+  mode: restart
+
+- id: drip_irrigation_mode_safety
+  alias: "Irrigation - Sécurité changement de mode"
+  triggers:
+    - trigger: state
+      entity_id: input_boolean.drip_irrigation_automatic_mode
+      to: "on"
+  conditions: []
+  actions:
+    - action: script.drip_irrigation_stop
+  mode: restart
+
+- id: drip_irrigation_water_safety
+  alias: "Irrigation - Surveillance de la réserve"
+  triggers:
+    - trigger: state
+      entity_id: sensor.irrigation_eau_restante_en_pourcentage
+    - trigger: homeassistant
+      event: start
+  conditions:
+    - condition: template
+      value_template: "{{ states('sensor.irrigation_eau_restante_en_pourcentage') not in ['unknown', 'unavailable'] }}"
+  actions:
+    - variables:
+        level: "{{ states('sensor.irrigation_eau_restante_en_pourcentage') | float(0) }}"
+        refill: "{{ states('input_number.drip_irrigation_refill_threshold') | float(30) }}"
+        stop: "{{ states('input_number.drip_irrigation_stop_threshold') | float(10) }}"
+    - if:
+        - condition: template
+          value_template: "{{ level <= refill }}"
+      then:
+        - action: input_boolean.turn_on
+          target:
+            entity_id: input_boolean.drip_irrigation_low_water_alert
+      else:
+        - action: input_boolean.turn_off
+          target:
+            entity_id: input_boolean.drip_irrigation_low_water_alert
+    - if:
+        - condition: template
+          value_template: "{{ level <= stop }}"
+      then:
+        - action: input_boolean.turn_off
+          target:
+            entity_id: input_boolean.drip_irrigation_unlocked
+        - action: script.drip_irrigation_stop
+      else:
+        - action: input_boolean.turn_on
+          target:
+            entity_id: input_boolean.drip_irrigation_unlocked
+  mode: restart
+
+- id: drip_irrigation_reset_daily_counters
+  alias: "Irrigation - RAZ journalière"
+  triggers:
+    - trigger: time
+      at: "00:00:00"
+  conditions: []
+  actions:
+    - action: script.drip_irrigation_reset_daily_counters
+  mode: single
+
+- id: drip_irrigation_actuator_failsafe
+  alias: "Irrigation - Arrêt de sécurité"
+  description: "Coupe la prise si elle est active alors que l'irrigation est verrouillée."
+  triggers:
+    - trigger: state
+      entity_id: input_boolean.drip_irrigation_unlocked
+      to: "off"
+  conditions: []
+  actions:
+    - action: script.drip_irrigation_stop
+  mode: restart

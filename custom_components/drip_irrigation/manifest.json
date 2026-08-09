@@ -1,0 +1,13 @@
+{
+  "domain": "drip_irrigation",
+  "name": "Drip Irrigation",
+  "codeowners": ["@sysam68"],
+  "config_flow": true,
+  "documentation": "https://github.com/sysam68/ha-dripIrrigation",
+  "integration_type": "device",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/sysam68/ha-dripIrrigation/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}
