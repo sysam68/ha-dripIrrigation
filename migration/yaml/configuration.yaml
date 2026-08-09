@@ -1,0 +1,217 @@
+# Drip irrigation fully managed by Home Assistant.
+# The source sensor and actuator entity IDs can be changed from the UI without
+# editing YAML (Settings > Devices & services > Helpers).
+
+input_boolean:
+  drip_irrigation_automatic_mode:
+    name: "Irrigation - Mode automatique"
+    icon: mdi:water-sync
+    initial: true
+  drip_irrigation_manual_command:
+    name: "Irrigation - Commande manuelle"
+    icon: mdi:water-pump
+    initial: false
+  drip_irrigation_unlocked:
+    name: "Irrigation - Réserve autorisée"
+    icon: mdi:lock-open-variant
+    initial: true
+  drip_irrigation_low_water_alert:
+    name: "Irrigation - Alerte réserve basse"
+    icon: mdi:water-alert
+    initial: false
+
+input_text:
+  drip_irrigation_soil_sensor_entity:
+    name: "Irrigation - Entité sonde d'humidité"
+    initial: "sensor.thirdreality_smart_soil_moisture_sensor_gen2_soil_moisture"
+    max: 255
+  drip_irrigation_pump_entity:
+    name: "Irrigation - Entité prise Shelly"
+    initial: "switch.shellyoutdoorsg3_e4b063ffae7c"
+    max: 255
+
+input_datetime:
+  drip_irrigation_start_time:
+    name: "Irrigation - Heure de démarrage"
+    has_date: false
+    has_time: true
+    initial: "06:30:00"
+
+input_number:
+  drip_irrigation_low_moisture_threshold:
+    name: "Irrigation - Seuil humidité bas"
+    min: 10
+    max: 50
+    step: 1
+    initial: 30
+    unit_of_measurement: "%"
+    icon: mdi:water-percent-alert
+  drip_irrigation_high_moisture_threshold:
+    name: "Irrigation - Seuil humidité haut"
+    min: 30
+    max: 80
+    step: 1
+    initial: 50
+    unit_of_measurement: "%"
+    icon: mdi:water-percent
+  drip_irrigation_flowerbox_volume:
+    name: "Irrigation - Volume jardinière"
+    min: 10
+    max: 500
+    step: 1
+    initial: 116
+    unit_of_measurement: L
+    mode: box
+  drip_irrigation_dripper_flow_rate:
+    name: "Irrigation - Débit d'un goutteur"
+    min: 0.1
+    max: 5
+    step: 0.1
+    initial: 2.5
+    unit_of_measurement: L/h
+    mode: box
+  drip_irrigation_drippers_per_flowerbox:
+    name: "Irrigation - Goutteurs par jardinière"
+    min: 1
+    max: 10
+    step: 1
+    initial: 3
+    mode: box
+  drip_irrigation_water_capacity:
+    name: "Irrigation - Capacité de la réserve"
+    min: 0
+    max: 500
+    step: 10
+    initial: 200
+    unit_of_measurement: L
+    icon: mdi:gauge-full
+    mode: box
+  drip_irrigation_water_remaining:
+    name: "Irrigation - Eau restante"
+    min: 0
+    max: 500
+    step: 0.01
+    initial: 200
+    unit_of_measurement: L
+    icon: mdi:cup-water
+    mode: box
+  drip_irrigation_refill_threshold:
+    name: "Irrigation - Seuil de remplissage"
+    min: 10
+    max: 50
+    step: 1
+    initial: 30
+    unit_of_measurement: "%"
+    icon: mdi:gauge-low
+  drip_irrigation_stop_threshold:
+    name: "Irrigation - Seuil d'arrêt"
+    min: 5
+    max: 30
+    step: 1
+    initial: 10
+    unit_of_measurement: "%"
+    icon: mdi:gauge-empty
+  drip_irrigation_flow_rate:
+    name: "Irrigation - Débit de la pompe"
+    min: 1
+    max: 100
+    step: 0.5
+    initial: 32.5
+    unit_of_measurement: L/h
+    icon: mdi:water-pump
+    mode: box
+  drip_irrigation_learned_duration:
+    name: "Irrigation - Durée apprise"
+    min: 2
+    max: 30
+    step: 0.1
+    initial: 10
+    unit_of_measurement: min
+    icon: mdi:chart-line
+    mode: box
+  drip_irrigation_required_duration:
+    name: "Irrigation - Durée requise"
+    min: 0
+    max: 30
+    step: 1
+    initial: 0
+    unit_of_measurement: min
+    mode: box
+  drip_irrigation_remaining_duration:
+    name: "Irrigation - Durée restante"
+    min: 0
+    max: 30
+    step: 1
+    initial: 0
+    unit_of_measurement: min
+    mode: box
+  drip_irrigation_daily_water_consumption:
+    name: "Irrigation - Consommation d'eau du jour"
+    min: 0
+    max: 500
+    step: 0.01
+    initial: 0
+    unit_of_measurement: L
+    icon: mdi:water
+    mode: box
+  drip_irrigation_daily_effective_duration:
+    name: "Irrigation - Durée effective du jour"
+    min: 0
+    max: 1440
+    step: 1
+    initial: 0
+    unit_of_measurement: min
+    icon: mdi:timer-outline
+    mode: box
+  drip_irrigation_daily_cycle_count:
+    name: "Irrigation - Cycles du jour"
+    min: 0
+    max: 100
+    step: 1
+    initial: 0
+    icon: mdi:counter
+    mode: box
+
+template:
+  - sensor:
+      - name: "Irrigation - Humidité du sol"
+        unique_id: drip_irrigation_soil_moisture
+        unit_of_measurement: "%"
+        device_class: moisture
+        state_class: measurement
+        icon: mdi:water-percent
+        availability: >-
+          {% set entity = states('input_text.drip_irrigation_soil_sensor_entity') %}
+          {{ entity in states and states(entity) not in ['unknown', 'unavailable', 'none', ''] }}
+        state: >-
+          {% set entity = states('input_text.drip_irrigation_soil_sensor_entity') %}
+          {{ [0, [states(entity) | float(0), 100] | min] | max | round(1) }}
+      - name: "Irrigation - Eau restante en pourcentage"
+        unique_id: drip_irrigation_water_remaining_percentage
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:gauge
+        state: >-
+          {% set capacity = states('input_number.drip_irrigation_water_capacity') | float(0) %}
+          {% set remaining = states('input_number.drip_irrigation_water_remaining') | float(0) %}
+          {{ ([0, [remaining / capacity * 100 if capacity > 0 else 0, 100] | min] | max) | round(1) }}
+      - name: "Irrigation - Température extérieure"
+        unique_id: drip_irrigation_external_temperature
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        state: >-
+          {{ state_attr('weather.forecast_home', 'temperature') | float(0) }}
+  - binary_sensor:
+      - name: "Irrigation - Pompe active"
+        unique_id: drip_irrigation_pump_active
+        device_class: running
+        state: >-
+          {% set entity = states('input_text.drip_irrigation_pump_entity') %}
+          {{ entity in states and is_state(entity, 'on') }}
+        availability: >-
+          {% set entity = states('input_text.drip_irrigation_pump_entity') %}
+          {{ entity in states and states(entity) not in ['unknown', 'unavailable'] }}
+
+script: !include script.yaml
+automation: !include automation.yaml

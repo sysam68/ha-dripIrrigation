@@ -1,0 +1,69 @@
+{
+  "title": "Drip Irrigation",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Configure drip irrigation",
+        "description": "Select the physical entities used by the virtual irrigation controller.",
+        "data": {
+          "soil_sensor": "Soil moisture sensor",
+          "pump_switch": "Pump switch",
+          "weather_entity": "Weather entity (optional)"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure source entities",
+        "data": {
+          "soil_sensor": "Soil moisture sensor",
+          "pump_switch": "Pump switch",
+          "weather_entity": "Weather entity (optional)"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Only one drip irrigation controller can be configured."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "pump_active": { "name": "Pump active" },
+      "low_water_alert": { "name": "Low water alert" },
+      "irrigation_locked": { "name": "Irrigation locked" }
+    },
+    "button": {
+      "test_cycle": { "name": "Test one minute" },
+      "reset_water_level": { "name": "Fill reservoir" },
+      "reset_daily_counters": { "name": "Reset daily counters" }
+    },
+    "number": {
+      "low_moisture_threshold": { "name": "Low moisture threshold" },
+      "high_moisture_threshold": { "name": "High moisture threshold" },
+      "flowerbox_volume": { "name": "Flowerbox volume" },
+      "dripper_flow_rate": { "name": "Dripper flow rate" },
+      "drippers_per_flowerbox": { "name": "Drippers per flowerbox" },
+      "water_capacity": { "name": "Water capacity" },
+      "water_remaining": { "name": "Water remaining" },
+      "refill_threshold": { "name": "Refill threshold" },
+      "stop_threshold": { "name": "Stop threshold" },
+      "flow_rate": { "name": "Pump flow rate" },
+      "learned_duration": { "name": "Learned duration" }
+    },
+    "sensor": {
+      "soil_moisture": { "name": "Soil moisture" },
+      "external_temperature": { "name": "External temperature" },
+      "water_remaining_percentage": { "name": "Water remaining percentage" },
+      "required_duration": { "name": "Required duration" },
+      "remaining_duration": { "name": "Remaining duration" },
+      "daily_water_consumption": { "name": "Daily water consumption" },
+      "daily_effective_duration": { "name": "Daily effective duration" },
+      "daily_cycle_count": { "name": "Daily cycle count" }
+    },
+    "switch": {
+      "automatic_mode": { "name": "Automatic mode" },
+      "manual_command": { "name": "Manual command" }
+    },
+    "time": {
+      "start_time": { "name": "Start time" }
+    }
+  }
+}

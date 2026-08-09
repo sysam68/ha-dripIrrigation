@@ -1,0 +1,69 @@
+{
+  "title": "Irrigation goutte-à-goutte",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Configurer l'irrigation goutte-à-goutte",
+        "description": "Sélectionnez les entités physiques utilisées par le contrôleur d'irrigation virtuel.",
+        "data": {
+          "soil_sensor": "Sonde d'humidité du sol",
+          "pump_switch": "Prise de la pompe",
+          "weather_entity": "Entité météo (facultative)"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigurer les entités sources",
+        "data": {
+          "soil_sensor": "Sonde d'humidité du sol",
+          "pump_switch": "Prise de la pompe",
+          "weather_entity": "Entité météo (facultative)"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Un seul contrôleur d'irrigation peut être configuré."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "pump_active": { "name": "Pompe active" },
+      "low_water_alert": { "name": "Alerte réserve basse" },
+      "irrigation_locked": { "name": "Irrigation verrouillée" }
+    },
+    "button": {
+      "test_cycle": { "name": "Test d'une minute" },
+      "reset_water_level": { "name": "Remplir la réserve" },
+      "reset_daily_counters": { "name": "Réinitialiser les compteurs journaliers" }
+    },
+    "number": {
+      "low_moisture_threshold": { "name": "Seuil d'humidité bas" },
+      "high_moisture_threshold": { "name": "Seuil d'humidité haut" },
+      "flowerbox_volume": { "name": "Volume de la jardinière" },
+      "dripper_flow_rate": { "name": "Débit d'un goutteur" },
+      "drippers_per_flowerbox": { "name": "Goutteurs par jardinière" },
+      "water_capacity": { "name": "Capacité de la réserve" },
+      "water_remaining": { "name": "Eau restante" },
+      "refill_threshold": { "name": "Seuil de remplissage" },
+      "stop_threshold": { "name": "Seuil d'arrêt" },
+      "flow_rate": { "name": "Débit de la pompe" },
+      "learned_duration": { "name": "Durée apprise" }
+    },
+    "sensor": {
+      "soil_moisture": { "name": "Humidité du sol" },
+      "external_temperature": { "name": "Température extérieure" },
+      "water_remaining_percentage": { "name": "Eau restante en pourcentage" },
+      "required_duration": { "name": "Durée requise" },
+      "remaining_duration": { "name": "Durée restante" },
+      "daily_water_consumption": { "name": "Consommation d'eau du jour" },
+      "daily_effective_duration": { "name": "Durée effective du jour" },
+      "daily_cycle_count": { "name": "Cycles du jour" }
+    },
+    "switch": {
+      "automatic_mode": { "name": "Mode automatique" },
+      "manual_command": { "name": "Commande manuelle" }
+    },
+    "time": {
+      "start_time": { "name": "Heure de démarrage" }
+    }
+  }
+}
