@@ -102,6 +102,42 @@ def test_incompatible_plants_are_excluded() -> None:
     assert weighted_global_duration([demand]) == 0
 
 
+def test_compatible_plants_remain_compatible_without_moisture_or_flow() -> None:
+    """Sensor or irrigation availability does not change plant compatibility."""
+    plants = load_plant_catalog()
+    selected = [
+        plants["phillyrea_angustifolia"],
+        plants["ligustrum_japonicum_texanum"],
+    ]
+
+    unavailable_sensor = calculate_bed_demand(
+        moisture=None,
+        plants=selected,
+        substrate_volume_l=50,
+        retention_coefficient=0.5,
+        dripper_flow_lph=2,
+        dripper_count=2,
+        priority=1,
+    )
+    unavailable_flow = calculate_bed_demand(
+        moisture=30,
+        plants=selected,
+        substrate_volume_l=50,
+        retention_coefficient=0.5,
+        dripper_flow_lph=0,
+        dripper_count=2,
+        priority=1,
+    )
+
+    assert unavailable_sensor.compatible
+    assert unavailable_sensor.status == "unavailable"
+    assert unavailable_flow.compatible
+    assert unavailable_flow.status == "unavailable"
+    assert unavailable_sensor.target_minimum == 28
+    assert unavailable_sensor.target_ideal == 36
+    assert unavailable_sensor.target_maximum == 50
+
+
 def test_weighted_compromise_favors_priority_and_is_bounded() -> None:
     """The shared duration is weighted by normalized deficit and priority."""
     plant = _profile("plant", 30, 50, 70)

@@ -75,7 +75,7 @@ def calculate_bed_demand(
     target_override: tuple[float, float, float] | None = None,
 ) -> BedDemand:
     """Calculate compatible targets and water demand for a bed."""
-    if not plants or moisture is None:
+    if not plants:
         return BedDemand(False, 0, 0, 0, 0, 0, 0, 0, 0, 0, "unavailable")
     if target_override:
         minimum, ideal, maximum = target_override
@@ -86,9 +86,13 @@ def calculate_bed_demand(
         ideal = clamp(sum(ideals) / len(ideals), minimum, maximum)
     compatible = minimum < ideal < maximum
     flow = max(0.0, dripper_flow_lph * dripper_count)
-    if not compatible or flow <= 0:
+    if not compatible:
         return BedDemand(
             False, minimum, ideal, maximum, 0, 0, flow, 0, 0, 0, "incompatible"
+        )
+    if moisture is None or flow <= 0:
+        return BedDemand(
+            True, minimum, ideal, maximum, 0, 0, flow, 0, 0, 0, "unavailable"
         )
     deficit = max(0.0, ideal - moisture)
     normalized = clamp(deficit / max(ideal - minimum, 1.0), 0.0, 2.0)

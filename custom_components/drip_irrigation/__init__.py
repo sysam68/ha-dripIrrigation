@@ -6,8 +6,9 @@ from types import MappingProxyType
 
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 
-from .const import PLATFORMS
+from .const import DOMAIN, PLATFORMS
 from .controller import DripIrrigationController
 
 type DripIrrigationConfigEntry = ConfigEntry[DripIrrigationController]
@@ -21,8 +22,20 @@ async def async_setup_entry(
     await controller.async_setup()
     entry.runtime_data = controller
     entry.async_on_unload(entry.add_update_listener(_async_entry_updated))
+    _remove_legacy_editable_water_remaining(hass, entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
+
+
+def _remove_legacy_editable_water_remaining(
+    hass: HomeAssistant, entry: DripIrrigationConfigEntry
+) -> None:
+    """Remove the obsolete editable entity replaced by a read-only sensor."""
+    registry = er.async_get(hass)
+    if entity_id := registry.async_get_entity_id(
+        "number", DOMAIN, f"{entry.entry_id}_water_remaining"
+    ):
+        registry.async_remove(entity_id)
 
 
 async def _async_entry_updated(

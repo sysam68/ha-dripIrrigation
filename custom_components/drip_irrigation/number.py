@@ -31,16 +31,6 @@ DESCRIPTIONS = (
         initial=200,
     ),
     DripIrrigationNumberDescription(
-        key="water_remaining",
-        translation_key="water_remaining",
-        icon="mdi:cup-water",
-        native_min_value=0,
-        native_max_value=500,
-        native_step=0.1,
-        native_unit_of_measurement=UnitOfVolume.LITERS,
-        initial=200,
-    ),
-    DripIrrigationNumberDescription(
         key="refill_threshold",
         translation_key="refill_threshold",
         icon="mdi:water-plus-outline",
