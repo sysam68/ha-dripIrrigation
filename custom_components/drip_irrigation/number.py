@@ -5,13 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from homeassistant.components.number import NumberEntity, NumberEntityDescription
-from homeassistant.const import (
-    PERCENTAGE,
-    UnitOfTime,
-    UnitOfVolume,
-    UnitOfVolumeFlowRate,
-)
-from homeassistant.helpers.entity import EntityCategory
+from homeassistant.const import PERCENTAGE, UnitOfVolume, UnitOfVolumeFlowRate
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import DripIrrigationConfigEntry
@@ -26,50 +20,6 @@ class DripIrrigationNumberDescription(NumberEntityDescription):
 
 
 DESCRIPTIONS = (
-    DripIrrigationNumberDescription(
-        key="low_moisture_threshold",
-        translation_key="low_moisture_threshold",
-        native_min_value=10,
-        native_max_value=50,
-        native_step=1,
-        native_unit_of_measurement=PERCENTAGE,
-        initial=30,
-    ),
-    DripIrrigationNumberDescription(
-        key="high_moisture_threshold",
-        translation_key="high_moisture_threshold",
-        native_min_value=30,
-        native_max_value=80,
-        native_step=1,
-        native_unit_of_measurement=PERCENTAGE,
-        initial=50,
-    ),
-    DripIrrigationNumberDescription(
-        key="flowerbox_volume",
-        translation_key="flowerbox_volume",
-        native_min_value=10,
-        native_max_value=500,
-        native_step=1,
-        native_unit_of_measurement=UnitOfVolume.LITERS,
-        initial=116,
-    ),
-    DripIrrigationNumberDescription(
-        key="dripper_flow_rate",
-        translation_key="dripper_flow_rate",
-        native_min_value=0.1,
-        native_max_value=5,
-        native_step=0.1,
-        native_unit_of_measurement=UnitOfVolumeFlowRate.LITERS_PER_HOUR,
-        initial=2.5,
-    ),
-    DripIrrigationNumberDescription(
-        key="drippers_per_flowerbox",
-        translation_key="drippers_per_flowerbox",
-        native_min_value=1,
-        native_max_value=10,
-        native_step=1,
-        initial=3,
-    ),
     DripIrrigationNumberDescription(
         key="water_capacity",
         translation_key="water_capacity",
@@ -114,16 +64,6 @@ DESCRIPTIONS = (
         native_step=0.5,
         native_unit_of_measurement=UnitOfVolumeFlowRate.LITERS_PER_HOUR,
         initial=32.5,
-    ),
-    DripIrrigationNumberDescription(
-        key="learned_duration",
-        translation_key="learned_duration",
-        native_min_value=2,
-        native_max_value=30,
-        native_step=0.1,
-        native_unit_of_measurement=UnitOfTime.MINUTES,
-        initial=10,
-        entity_category=EntityCategory.CONFIG,
     ),
 )
 

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "profiles": [
+    {"id":"euonymus_japonicus","common_name":{"en":"Japanese spindle","fr":"Fusain du Japon"},"scientific_name":"Euonymus japonicus","category":"shrub","moisture":{"minimum":28,"ideal":42,"maximum":62},"water_coefficient":0.8,"heat_coefficient":0.9,"rain_coefficient":0.9},
+    {"id":"viburnum_tinus","common_name":{"en":"Laurustinus","fr":"Laurier-tin"},"scientific_name":"Viburnum tinus","category":"shrub","moisture":{"minimum":30,"ideal":45,"maximum":65},"water_coefficient":0.9,"heat_coefficient":0.9,"rain_coefficient":0.9},
+    {"id":"jasminum_officinale","common_name":{"en":"Common jasmine","fr":"Jasmin officinal"},"scientific_name":"Jasminum officinale","category":"climber","moisture":{"minimum":35,"ideal":50,"maximum":70},"water_coefficient":1.0,"heat_coefficient":1.1,"rain_coefficient":1.0},
+    {"id":"trachelospermum_jasminoides","common_name":{"en":"Star jasmine","fr":"Jasmin étoilé"},"scientific_name":"Trachelospermum jasminoides","category":"climber","moisture":{"minimum":30,"ideal":45,"maximum":65},"water_coefficient":0.9,"heat_coefficient":1.0,"rain_coefficient":0.9},
+    {"id":"ligustrum_japonicum_texanum","common_name":{"en":"Wax-leaf privet","fr":"Troène du Texas"},"scientific_name":"Ligustrum japonicum 'Texanum'","category":"shrub","moisture":{"minimum":28,"ideal":42,"maximum":62},"water_coefficient":0.8,"heat_coefficient":0.9,"rain_coefficient":0.9},
+    {"id":"phillyrea_angustifolia","common_name":{"en":"Narrow-leaved mock privet","fr":"Filaire à feuilles étroites"},"scientific_name":"Phillyrea angustifolia","category":"shrub","moisture":{"minimum":18,"ideal":30,"maximum":50},"water_coefficient":0.5,"heat_coefficient":0.7,"rain_coefficient":0.7},
+    {"id":"laurus_nobilis","common_name":{"en":"Bay laurel","fr":"Laurier-sauce"},"scientific_name":"Laurus nobilis","category":"shrub","moisture":{"minimum":25,"ideal":40,"maximum":60},"water_coefficient":0.7,"heat_coefficient":0.9,"rain_coefficient":0.8},
+    {"id":"nerium_oleander","common_name":{"en":"Oleander","fr":"Laurier-rose"},"scientific_name":"Nerium oleander","category":"shrub","moisture":{"minimum":20,"ideal":35,"maximum":55},"water_coefficient":0.6,"heat_coefficient":0.8,"rain_coefficient":0.7},
+    {"id":"prunus_laurocerasus","common_name":{"en":"Cherry laurel","fr":"Laurier-cerise"},"scientific_name":"Prunus laurocerasus","category":"shrub","moisture":{"minimum":35,"ideal":50,"maximum":70},"water_coefficient":1.0,"heat_coefficient":1.0,"rain_coefficient":1.0},
+    {"id":"camellia_japonica","common_name":{"en":"Japanese camellia","fr":"Camélia du Japon"},"scientific_name":"Camellia japonica","category":"shrub","moisture":{"minimum":40,"ideal":55,"maximum":72},"water_coefficient":1.1,"heat_coefficient":1.2,"rain_coefficient":1.0}
+  ]
+}

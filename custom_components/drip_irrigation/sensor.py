@@ -16,7 +16,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import DripIrrigationConfigEntry
 from .controller import DripIrrigationController
-from .entity import DripIrrigationEntity
+from .entity import DripIrrigationBedEntity, DripIrrigationEntity
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -28,20 +28,19 @@ class DripIrrigationSensorDescription(SensorEntityDescription):
 
 DESCRIPTIONS = (
     DripIrrigationSensorDescription(
-        key="soil_moisture",
-        translation_key="soil_moisture",
-        native_unit_of_measurement=PERCENTAGE,
-        device_class=SensorDeviceClass.MOISTURE,
-        state_class=SensorStateClass.MEASUREMENT,
-        value_fn=lambda controller: controller.soil_moisture,
-    ),
-    DripIrrigationSensorDescription(
         key="external_temperature",
         translation_key="external_temperature",
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         device_class=SensorDeviceClass.TEMPERATURE,
         state_class=SensorStateClass.MEASUREMENT,
         value_fn=lambda controller: controller.external_temperature,
+    ),
+    DripIrrigationSensorDescription(
+        key="global_duration",
+        translation_key="global_duration",
+        native_unit_of_measurement=UnitOfTime.MINUTES,
+        device_class=SensorDeviceClass.DURATION,
+        value_fn=lambda controller: controller.global_duration,
     ),
     DripIrrigationSensorDescription(
         key="water_remaining_percentage",
@@ -98,8 +97,15 @@ async def async_setup_entry(
 ) -> None:
     """Set up controller sensors."""
     async_add_entities(
-        DripIrrigationSensor(entry, entry.runtime_data, description)
-        for description in DESCRIPTIONS
+        [
+            DripIrrigationSensor(entry, entry.runtime_data, description)
+            for description in DESCRIPTIONS
+        ]
+        + [
+            DripIrrigationBedSensor(entry, entry.runtime_data, bed, key)
+            for bed in entry.runtime_data.beds.values()
+            for key in BED_SENSOR_KEYS
+        ]
     )
 
 
@@ -117,3 +123,54 @@ class DripIrrigationSensor(DripIrrigationEntity, SensorEntity):
     def native_value(self) -> float | None:
         """Return the current value."""
         return self.entity_description.value_fn(self.controller)
+
+
+BED_SENSOR_KEYS = (
+    "soil_moisture",
+    "target_minimum",
+    "target_ideal",
+    "target_maximum",
+    "deficit",
+    "flow",
+    "water_required",
+    "duration",
+    "status",
+)
+
+
+class DripIrrigationBedSensor(DripIrrigationBedEntity, SensorEntity):
+    """Calculated sensor for one planting bed."""
+
+    def __init__(self, entry, controller, bed, key: str) -> None:
+        super().__init__(entry, controller, bed, key)
+        self._key = key
+        self._attr_translation_key = f"bed_{key}"
+        if key in {
+            "soil_moisture",
+            "target_minimum",
+            "target_ideal",
+            "target_maximum",
+            "deficit",
+        }:
+            self._attr_native_unit_of_measurement = PERCENTAGE
+        elif key == "flow":
+            self._attr_native_unit_of_measurement = "L/h"
+        elif key == "water_required":
+            self._attr_native_unit_of_measurement = UnitOfVolume.LITERS
+        elif key == "duration":
+            self._attr_native_unit_of_measurement = UnitOfTime.MINUTES
+
+    @property
+    def native_value(self):
+        demand = self.controller.bed_demand(self.bed)
+        return {
+            "soil_moisture": self.controller.bed_moisture(self.bed),
+            "target_minimum": demand.target_minimum,
+            "target_ideal": demand.target_ideal,
+            "target_maximum": demand.target_maximum,
+            "deficit": demand.deficit,
+            "flow": demand.flow_lph,
+            "water_required": demand.water_liters,
+            "duration": demand.duration_minutes,
+            "status": demand.status,
+        }[self._key]

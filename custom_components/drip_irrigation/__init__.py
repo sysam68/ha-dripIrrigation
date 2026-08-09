@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from homeassistant.config_entries import ConfigEntry
+from types import MappingProxyType
+
+from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.core import HomeAssistant
 
 from .const import PLATFORMS
@@ -18,8 +20,18 @@ async def async_setup_entry(
     controller = DripIrrigationController(hass, entry)
     await controller.async_setup()
     entry.runtime_data = controller
+    entry.async_on_unload(entry.add_update_listener(_async_entry_updated))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
+
+
+async def _async_entry_updated(
+    hass: HomeAssistant, entry: DripIrrigationConfigEntry
+) -> None:
+    """Reload changes and restore custom plants that are still referenced."""
+    if entry.runtime_data.restore_used_plant_profiles():
+        return
+    await hass.config_entries.async_reload(entry.entry_id)
 
 
 async def async_unload_entry(
@@ -29,4 +41,59 @@ async def async_unload_entry(
     if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         return False
     await entry.runtime_data.async_shutdown()
+    return True
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Migrate the original single-bed configuration to a bed subentry."""
+    if entry.version >= 2:
+        return True
+    from .const import (
+        CONF_DRIPPER_COUNT,
+        CONF_DRIPPER_PROFILE,
+        CONF_FORECAST_RAIN_THRESHOLD,
+        CONF_LOCAL_RAIN_THRESHOLD,
+        CONF_MINIMUM_INTERVAL_HOURS,
+        CONF_PLANTS,
+        CONF_PRIORITY,
+        CONF_RAIN_COOLDOWN_HOURS,
+        CONF_RETENTION,
+        CONF_SOIL_SENSOR,
+        CONF_SUBSTRATE_VOLUME,
+        CONF_WINDOW_END,
+        CONF_WINDOW_START,
+        SUBENTRY_BED,
+    )
+
+    data = dict(entry.data)
+    if soil_sensor := data.pop(CONF_SOIL_SENSOR, None):
+        subentry = ConfigSubentry(
+            subentry_type=SUBENTRY_BED,
+            unique_id="legacy_main_bed",
+            title="Bac principal",
+            data=MappingProxyType(
+                {
+                    "name": "Bac principal",
+                    CONF_SOIL_SENSOR: soil_sensor,
+                    CONF_PLANTS: ["euonymus_japonicus"],
+                    CONF_SUBSTRATE_VOLUME: 116,
+                    CONF_RETENTION: 0.5,
+                    CONF_DRIPPER_PROFILE: "fixed_2",
+                    CONF_DRIPPER_COUNT: 3,
+                    CONF_PRIORITY: 1.0,
+                }
+            ),
+        )
+        hass.config_entries.async_add_subentry(entry, subentry)
+    data.update(
+        {
+            CONF_WINDOW_START: "05:00:00",
+            CONF_WINDOW_END: "08:00:00",
+            CONF_MINIMUM_INTERVAL_HOURS: 12,
+            CONF_FORECAST_RAIN_THRESHOLD: 5,
+            CONF_LOCAL_RAIN_THRESHOLD: 0.1,
+            CONF_RAIN_COOLDOWN_HOURS: 12,
+        }
+    )
+    hass.config_entries.async_update_entry(entry, data=data, version=2)
     return True

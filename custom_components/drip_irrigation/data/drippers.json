@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "profiles": [
+    {"id": "fixed_1", "name": {"en": "Fixed 1 L/h", "fr": "Fixe 1 L/h"}, "flow_lph": 1.0, "adjustable": false},
+    {"id": "fixed_2", "name": {"en": "Fixed 2 L/h", "fr": "Fixe 2 L/h"}, "flow_lph": 2.0, "adjustable": false},
+    {"id": "fixed_4", "name": {"en": "Fixed 4 L/h", "fr": "Fixe 4 L/h"}, "flow_lph": 4.0, "adjustable": false},
+    {"id": "fixed_8", "name": {"en": "Fixed 8 L/h", "fr": "Fixe 8 L/h"}, "flow_lph": 8.0, "adjustable": false},
+    {"id": "adjustable", "name": {"en": "Adjustable", "fr": "Réglable"}, "flow_lph": 2.0, "adjustable": true}
+  ]
+}
