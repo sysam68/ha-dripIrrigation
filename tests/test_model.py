@@ -40,6 +40,10 @@ def test_catalogs_have_unique_valid_profiles() -> None:
         for profile in drippers.values()
     )
     assert all(
+        profile.image_url.startswith("https://media.husqvarnagroup.com/")
+        for profile in drippers.values()
+    )
+    assert all(
         plant.moisture_minimum < plant.moisture_ideal < plant.moisture_maximum
         for plant in plants.values()
     )

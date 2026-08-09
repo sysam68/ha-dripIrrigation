@@ -6,6 +6,7 @@
       "name": {"en": "GARDENA Inline Drip Head 2 L/h", "fr": "Goutteur en ligne GARDENA 2 L/h"},
       "reference": "13317-20",
       "product_url": "https://www.gardena.com/int/products/watering/micro-drip-system/inline-drip-head/970629401.html",
+      "image_url": "https://media.husqvarnagroup.com/image/XA-280087.png",
       "flow_lph": 2.0,
       "adjustable": false
     },
@@ -14,6 +15,7 @@
       "name": {"en": "GARDENA Adjustable Inline Drip Head 1–8 L/h", "fr": "Goutteur en ligne réglable GARDENA 1–8 L/h"},
       "reference": "13314-20",
       "product_url": "https://www.gardena.com/int/products/watering/micro-drip-system/adjustable-inline-drip-head/970629001.html",
+      "image_url": "https://media.husqvarnagroup.com/image/PK-801248.png",
       "flow_lph": 2.0,
       "flow_min_lph": 1.0,
       "flow_max_lph": 8.0,
@@ -24,6 +26,7 @@
       "name": {"en": "GARDENA Small Area Spray Nozzle (measured flow)", "fr": "Asperseur GARDENA petite surface (débit mesuré)"},
       "reference": "13316-20",
       "product_url": "https://www.gardena.com/int/products/watering/micro-drip-system/small-area-spray-nozzle/970629301.html",
+      "image_url": "https://media.husqvarnagroup.com/image/IP-644157.png",
       "coverage": "Ø 10–40 cm",
       "flow_lph": 0.0,
       "adjustable": true
