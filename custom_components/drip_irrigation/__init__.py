@@ -22,20 +22,21 @@ async def async_setup_entry(
     await controller.async_setup()
     entry.runtime_data = controller
     entry.async_on_unload(entry.add_update_listener(_async_entry_updated))
-    _remove_legacy_editable_water_remaining(hass, entry)
+    _remove_legacy_editable_entities(hass, entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
 
-def _remove_legacy_editable_water_remaining(
+def _remove_legacy_editable_entities(
     hass: HomeAssistant, entry: DripIrrigationConfigEntry
 ) -> None:
-    """Remove the obsolete editable entity replaced by a read-only sensor."""
+    """Remove obsolete editable entities replaced by read-only sensors."""
     registry = er.async_get(hass)
-    if entity_id := registry.async_get_entity_id(
-        "number", DOMAIN, f"{entry.entry_id}_water_remaining"
-    ):
-        registry.async_remove(entity_id)
+    for key in ("water_remaining", "flow_rate"):
+        if entity_id := registry.async_get_entity_id(
+            "number", DOMAIN, f"{entry.entry_id}_{key}"
+        ):
+            registry.async_remove(entity_id)
 
 
 async def _async_entry_updated(
@@ -59,11 +60,14 @@ async def async_unload_entry(
 
 async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Migrate the original single-bed configuration to a bed subentry."""
-    if entry.version >= 2:
+    if entry.version >= 3:
         return True
+    from .catalog import configured_drippers
     from .const import (
+        CONF_CUSTOM_FLOW,
         CONF_DRIPPER_COUNT,
         CONF_DRIPPER_PROFILE,
+        CONF_DRIPPERS,
         CONF_FORECAST_RAIN_THRESHOLD,
         CONF_LOCAL_RAIN_THRESHOLD,
         CONF_MINIMUM_INTERVAL_HOURS,
@@ -79,7 +83,7 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     )
 
     data = dict(entry.data)
-    if soil_sensor := data.pop(CONF_SOIL_SENSOR, None):
+    if entry.version < 2 and (soil_sensor := data.pop(CONF_SOIL_SENSOR, None)):
         subentry = ConfigSubentry(
             subentry_type=SUBENTRY_BED,
             unique_id="legacy_main_bed",
@@ -98,15 +102,26 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             ),
         )
         hass.config_entries.async_add_subentry(entry, subentry)
-    data.update(
-        {
-            CONF_WINDOW_START: "05:00:00",
-            CONF_WINDOW_END: "08:00:00",
-            CONF_MINIMUM_INTERVAL_HOURS: 12,
-            CONF_FORECAST_RAIN_THRESHOLD: 5,
-            CONF_LOCAL_RAIN_THRESHOLD: 0.1,
-            CONF_RAIN_COOLDOWN_HOURS: 12,
-        }
-    )
-    hass.config_entries.async_update_entry(entry, data=data, version=2)
+    if entry.version < 2:
+        data.update(
+            {
+                CONF_WINDOW_START: "05:00:00",
+                CONF_WINDOW_END: "08:00:00",
+                CONF_MINIMUM_INTERVAL_HOURS: 12,
+                CONF_FORECAST_RAIN_THRESHOLD: 5,
+                CONF_LOCAL_RAIN_THRESHOLD: 0.1,
+                CONF_RAIN_COOLDOWN_HOURS: 12,
+            }
+        )
+
+    for subentry in entry.subentries.values():
+        if subentry.subentry_type != SUBENTRY_BED or CONF_DRIPPERS in subentry.data:
+            continue
+        bed_data = dict(subentry.data)
+        bed_data[CONF_DRIPPERS] = configured_drippers(bed_data)
+        for key in (CONF_DRIPPER_PROFILE, CONF_DRIPPER_COUNT, CONF_CUSTOM_FLOW):
+            bed_data.pop(key, None)
+        hass.config_entries.async_update_subentry(entry, subentry, data=bed_data)
+
+    hass.config_entries.async_update_entry(entry, data=data, version=3)
     return True

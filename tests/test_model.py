@@ -1,12 +1,25 @@
 """Tests for irrigation catalogs and calculations."""
 
+from datetime import UTC, datetime, time
+from types import SimpleNamespace
+
 from custom_components.drip_irrigation.catalog import (
     PlantProfile,
+    configured_drippers,
+    installed_dripper_flow,
     load_dripper_catalog,
     load_plant_catalog,
 )
+from custom_components.drip_irrigation.const import (
+    CONF_CUSTOM_FLOW,
+    CONF_DRIPPER_COUNT,
+    CONF_DRIPPER_PROFILE,
+    CONF_DRIPPERS,
+)
+from custom_components.drip_irrigation.controller import DripIrrigationController
 from custom_components.drip_irrigation.model import (
     calculate_bed_demand,
+    next_irrigation_slot,
     water_percentage,
     weighted_global_duration,
 )
@@ -18,6 +31,75 @@ def test_water_percentage_is_clamped() -> None:
     assert water_percentage(300, 200) == 100
     assert water_percentage(-1, 200) == 0
     assert water_percentage(100, 0) == 0
+
+
+def test_total_network_flow_sums_installed_bed_flow() -> None:
+    """Shared-network flow is calculated from all installed bed drippers."""
+    controller = object.__new__(DripIrrigationController)
+    controller.beds = {
+        "one": SimpleNamespace(installed_flow_lph=6),
+        "two": SimpleNamespace(installed_flow_lph=9),
+    }
+    assert controller.total_network_flow == 15
+
+
+def test_mixed_dripper_rows_calculate_installed_flow() -> None:
+    """Each dripper type contributes its own quantity and configured unit flow."""
+    data = {
+        CONF_DRIPPERS: [
+            {
+                CONF_DRIPPER_PROFILE: "gardena_inline_2",
+                CONF_DRIPPER_COUNT: 3,
+                CONF_CUSTOM_FLOW: 8,
+            },
+            {
+                CONF_DRIPPER_PROFILE: "gardena_adjustable_inline_1_8",
+                CONF_DRIPPER_COUNT: 2,
+                CONF_CUSTOM_FLOW: 4.5,
+            },
+            {
+                CONF_DRIPPER_PROFILE: "gardena_small_area_spray",
+                CONF_DRIPPER_COUNT: 1,
+                CONF_CUSTOM_FLOW: 7,
+            },
+        ]
+    }
+    assert installed_dripper_flow(data) == 40
+
+
+def test_legacy_single_dripper_configuration_is_normalized() -> None:
+    """Existing beds remain usable before their version-three migration."""
+    rows = configured_drippers(
+        {
+            CONF_DRIPPER_PROFILE: "fixed_4",
+            CONF_DRIPPER_COUNT: 3,
+        }
+    )
+    assert rows == [
+        {
+            CONF_DRIPPER_PROFILE: "gardena_adjustable_inline_1_8",
+            CONF_DRIPPER_COUNT: 3,
+            CONF_CUSTOM_FLOW: 4,
+        }
+    ]
+    assert installed_dripper_flow({CONF_DRIPPERS: rows}) == 12
+
+
+def test_next_irrigation_slot_uses_five_minute_window_slots() -> None:
+    """Scheduling rounds forward and waits for the configured watering window."""
+    assert next_irrigation_slot(
+        datetime(2026, 8, 9, 6, 2, 30, tzinfo=UTC), time(5), time(8)
+    ) == datetime(2026, 8, 9, 6, 5, tzinfo=UTC)
+    assert next_irrigation_slot(
+        datetime(2026, 8, 9, 9, 0, tzinfo=UTC), time(5), time(8)
+    ) == datetime(2026, 8, 10, 5, 0, tzinfo=UTC)
+
+
+def test_next_irrigation_slot_supports_overnight_windows() -> None:
+    """A watering window may cross midnight."""
+    assert next_irrigation_slot(
+        datetime(2026, 8, 9, 23, 2, tzinfo=UTC), time(22), time(2)
+    ) == datetime(2026, 8, 9, 23, 5, tzinfo=UTC)
 
 
 def test_catalogs_have_unique_valid_profiles() -> None:

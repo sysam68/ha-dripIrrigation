@@ -7,6 +7,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from .const import (
+    CONF_CUSTOM_FLOW,
+    CONF_DRIPPER_COUNT,
+    CONF_DRIPPER_PROFILE,
+    CONF_DRIPPERS,
+)
+
 
 @dataclass(frozen=True, slots=True)
 class PlantProfile:
@@ -82,3 +89,42 @@ def load_dripper_catalog() -> dict[str, DripperProfile]:
     return {
         item.id: item for item in map(DripperProfile.from_dict, _load("drippers.json"))
     }
+
+
+def configured_drippers(data: dict[str, Any]) -> list[dict[str, Any]]:
+    """Return normalized dripper rows, including legacy single-type beds."""
+    if rows := data.get(CONF_DRIPPERS):
+        return [dict(row) for row in rows]
+    profile_id = data.get(CONF_DRIPPER_PROFILE, "gardena_inline_2")
+    legacy_profiles = {
+        "fixed_1": ("gardena_inline_2", 2.0),
+        "fixed_2": ("gardena_inline_2", 2.0),
+        "fixed_4": ("gardena_adjustable_inline_1_8", 4.0),
+        "fixed_8": ("gardena_adjustable_inline_1_8", 8.0),
+        "adjustable": ("gardena_adjustable_inline_1_8", None),
+    }
+    profile_id, legacy_flow = legacy_profiles.get(profile_id, (profile_id, None))
+    return [
+        {
+            CONF_DRIPPER_PROFILE: profile_id,
+            CONF_DRIPPER_COUNT: int(data.get(CONF_DRIPPER_COUNT, 2)),
+            CONF_CUSTOM_FLOW: float(
+                data.get(
+                    CONF_CUSTOM_FLOW, legacy_flow if legacy_flow is not None else 2
+                )
+            ),
+        }
+    ]
+
+
+def installed_dripper_flow(data: dict[str, Any]) -> float:
+    """Calculate total installed flow from every configured dripper row."""
+    catalog = load_dripper_catalog()
+    total = 0.0
+    for row in configured_drippers(data):
+        profile = catalog.get(row[CONF_DRIPPER_PROFILE])
+        if profile is None:
+            continue
+        unit_flow = float(row.get(CONF_CUSTOM_FLOW, profile.flow_lph or 2))
+        total += unit_flow * int(row[CONF_DRIPPER_COUNT])
+    return round(total, 2)

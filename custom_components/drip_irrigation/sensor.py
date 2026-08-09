@@ -11,7 +11,13 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import PERCENTAGE, UnitOfTemperature, UnitOfTime, UnitOfVolume
+from homeassistant.const import (
+    PERCENTAGE,
+    UnitOfTemperature,
+    UnitOfTime,
+    UnitOfVolume,
+    UnitOfVolumeFlowRate,
+)
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import DripIrrigationConfigEntry
@@ -23,7 +29,7 @@ from .entity import DripIrrigationBedEntity, DripIrrigationEntity
 class DripIrrigationSensorDescription(SensorEntityDescription):
     """Describe a controller sensor."""
 
-    value_fn: Callable[[DripIrrigationController], float | None]
+    value_fn: Callable[[DripIrrigationController], object]
 
 
 DESCRIPTIONS = (
@@ -45,6 +51,35 @@ DESCRIPTIONS = (
         value_fn=lambda controller: controller.global_duration,
     ),
     DripIrrigationSensorDescription(
+        key="next_irrigation",
+        translation_key="next_irrigation",
+        icon="mdi:calendar-clock",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        value_fn=lambda controller: controller.next_irrigation()[0],
+    ),
+    DripIrrigationSensorDescription(
+        key="next_irrigation_reason",
+        translation_key="next_irrigation_reason",
+        icon="mdi:calendar-question",
+        device_class=SensorDeviceClass.ENUM,
+        options=(
+            "scheduled",
+            "outside_window",
+            "minimum_interval",
+            "rain_cooldown",
+            "automatic_mode_off",
+            "reservoir_low",
+            "pump_unavailable",
+            "local_rain",
+            "forecast_rain",
+            "data_unavailable",
+            "incompatible_plants",
+            "no_water_needed",
+            "irrigation_active",
+        ),
+        value_fn=lambda controller: controller.next_irrigation()[1],
+    ),
+    DripIrrigationSensorDescription(
         key="water_remaining",
         translation_key="water_remaining",
         icon="mdi:cup-water",
@@ -52,6 +87,15 @@ DESCRIPTIONS = (
         device_class=SensorDeviceClass.WATER,
         state_class=SensorStateClass.MEASUREMENT,
         value_fn=lambda controller: round(controller.values["water_remaining"], 2),
+    ),
+    DripIrrigationSensorDescription(
+        key="flow_rate",
+        translation_key="flow_rate",
+        icon="mdi:pipe-valve",
+        native_unit_of_measurement=UnitOfVolumeFlowRate.LITERS_PER_HOUR,
+        device_class=SensorDeviceClass.VOLUME_FLOW_RATE,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda controller: controller.total_network_flow,
     ),
     DripIrrigationSensorDescription(
         key="water_remaining_percentage",
@@ -137,7 +181,7 @@ class DripIrrigationSensor(DripIrrigationEntity, SensorEntity):
         super().__init__(entry, controller, description.key)
 
     @property
-    def native_value(self) -> float | None:
+    def native_value(self) -> object:
         """Return the current value."""
         return self.entity_description.value_fn(self.controller)
 

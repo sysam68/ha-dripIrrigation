@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime, time, timedelta
 
 from .catalog import PlantProfile
 
@@ -34,6 +35,27 @@ def water_percentage(remaining: float, capacity: float) -> float:
     if capacity <= 0:
         return 0.0
     return round(clamp(remaining / capacity * 100.0, 0.0, 100.0), 1)
+
+
+def next_irrigation_slot(
+    earliest: datetime, window_start: time, window_end: time
+) -> datetime:
+    """Return the first five-minute evaluation slot inside the watering window."""
+    candidate = earliest.replace(second=0, microsecond=0)
+    remainder = candidate.minute % 5
+    if remainder or candidate < earliest:
+        candidate += timedelta(minutes=5 - remainder if remainder else 5)
+    for _ in range(24 * 12 + 1):
+        current = candidate.time().replace(tzinfo=None)
+        inside = (
+            window_start <= current <= window_end
+            if window_start <= window_end
+            else current >= window_start or current <= window_end
+        )
+        if inside:
+            return candidate
+        candidate += timedelta(minutes=5)
+    return candidate
 
 
 def learned_duration(

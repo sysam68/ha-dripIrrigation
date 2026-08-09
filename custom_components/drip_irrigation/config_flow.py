@@ -15,6 +15,7 @@ from homeassistant.config_entries import (
 from homeassistant.core import callback
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers.selector import (
+    BooleanSelector,
     EntitySelector,
     EntitySelectorConfig,
     NumberSelector,
@@ -25,11 +26,12 @@ from homeassistant.helpers.selector import (
     TimeSelector,
 )
 
-from .catalog import load_dripper_catalog, load_plant_catalog
+from .catalog import configured_drippers, load_dripper_catalog, load_plant_catalog
 from .const import (
     CONF_CUSTOM_FLOW,
     CONF_DRIPPER_COUNT,
     CONF_DRIPPER_PROFILE,
+    CONF_DRIPPERS,
     CONF_FORECAST_RAIN_THRESHOLD,
     CONF_LOCAL_RAIN_THRESHOLD,
     CONF_MINIMUM_INTERVAL_HOURS,
@@ -107,7 +109,7 @@ def _main_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
 class DripIrrigationConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle controller setup."""
 
-    VERSION = 2
+    VERSION = 3
 
     async def async_step_user(self, user_input=None) -> FlowResult:
         if self._async_current_entries():
@@ -182,14 +184,6 @@ class BedSubentryFlow(ConfigSubentryFlow):
             }
             for key, value in plants.items()
         ]
-        language = self.hass.config.language
-        dripper_options = [
-            {
-                "value": profile.id,
-                "label": profile.name.get(language, profile.name["en"]),
-            }
-            for profile in load_dripper_catalog().values()
-        ]
         return vol.Schema(
             {
                 vol.Required(
@@ -211,16 +205,6 @@ class BedSubentryFlow(ConfigSubentryFlow):
                     CONF_RETENTION, default=defaults.get(CONF_RETENTION, 0.5)
                 ): NumberSelector(NumberSelectorConfig(min=0.1, max=1.5, step=0.1)),
                 vol.Required(
-                    CONF_DRIPPER_PROFILE,
-                    default=defaults.get(CONF_DRIPPER_PROFILE, "gardena_inline_2"),
-                ): SelectSelector(SelectSelectorConfig(options=dripper_options)),
-                vol.Required(
-                    CONF_DRIPPER_COUNT, default=defaults.get(CONF_DRIPPER_COUNT, 2)
-                ): NumberSelector(NumberSelectorConfig(min=1, max=50, step=1)),
-                vol.Required(
-                    CONF_CUSTOM_FLOW, default=defaults.get(CONF_CUSTOM_FLOW, 2.0)
-                ): NumberSelector(NumberSelectorConfig(min=0.1, max=40, step=0.1)),
-                vol.Required(
                     CONF_PRIORITY, default=defaults.get(CONF_PRIORITY, 1.0)
                 ): NumberSelector(NumberSelectorConfig(min=0.5, max=2, step=0.1)),
                 optional_number(CONF_TARGET_MINIMUM): NumberSelector(
@@ -238,6 +222,82 @@ class BedSubentryFlow(ConfigSubentryFlow):
             }
         )
 
+    def _dripper_schema(
+        self, defaults: dict[str, Any] | None = None, *, has_more: bool = False
+    ) -> vol.Schema:
+        """Build one repeatable dripper-row form."""
+        defaults = defaults or {}
+        language = self.hass.config.language
+        options = [
+            {
+                "value": profile.id,
+                "label": profile.name.get(language, profile.name["en"]),
+            }
+            for profile in load_dripper_catalog().values()
+        ]
+        return vol.Schema(
+            {
+                vol.Required(
+                    CONF_DRIPPER_PROFILE,
+                    default=defaults.get(CONF_DRIPPER_PROFILE, "gardena_inline_2"),
+                ): SelectSelector(SelectSelectorConfig(options=options)),
+                vol.Required(
+                    CONF_DRIPPER_COUNT, default=defaults.get(CONF_DRIPPER_COUNT, 2)
+                ): NumberSelector(NumberSelectorConfig(min=1, max=50, step=1)),
+                vol.Required(
+                    CONF_CUSTOM_FLOW, default=defaults.get(CONF_CUSTOM_FLOW, 2.0)
+                ): NumberSelector(NumberSelectorConfig(min=0.1, max=40, step=0.1)),
+                vol.Required("add_another", default=has_more): BooleanSelector(),
+            }
+        )
+
+    def _start_dripper_rows(
+        self, bed_data: dict[str, Any], existing: list[dict[str, Any]]
+    ) -> None:
+        """Prepare the repeatable dripper step."""
+        self._bed_data = dict(bed_data)
+        self._existing_drippers = existing
+        self._new_drippers: list[dict[str, Any]] = []
+        self._dripper_index = 0
+
+    async def async_step_dripper(self, user_input=None) -> SubentryFlowResult:
+        """Add one dripper type and optionally continue the list."""
+        if user_input is not None:
+            row = dict(user_input)
+            add_another = bool(row.pop("add_another"))
+            self._new_drippers.append(row)
+            self._dripper_index += 1
+            if add_another:
+                return await self.async_step_dripper()
+
+            data = dict(self._bed_data)
+            for key in (CONF_DRIPPER_PROFILE, CONF_DRIPPER_COUNT, CONF_CUSTOM_FLOW):
+                data.pop(key, None)
+            data[CONF_DRIPPERS] = self._new_drippers
+            if hasattr(self, "_target_subentry"):
+                entry = self._get_entry()
+                return self.async_update_and_abort(
+                    entry,
+                    self._target_subentry,
+                    title=data["name"],
+                    data=data,
+                )
+            uid = uuid4().hex
+            return self.async_create_entry(title=data["name"], unique_id=uid, data=data)
+
+        defaults = (
+            self._existing_drippers[self._dripper_index]
+            if self._dripper_index < len(self._existing_drippers)
+            else None
+        )
+        return self.async_show_form(
+            step_id="dripper",
+            data_schema=self._dripper_schema(
+                defaults,
+                has_more=self._dripper_index + 1 < len(self._existing_drippers),
+            ),
+        )
+
     async def async_step_user(self, user_input=None) -> SubentryFlowResult:
         if user_input is not None:
             if error := _bed_error(user_input):
@@ -246,14 +306,12 @@ class BedSubentryFlow(ConfigSubentryFlow):
                     data_schema=self._schema(user_input),
                     errors={"base": error},
                 )
-            uid = uuid4().hex
-            return self.async_create_entry(
-                title=user_input["name"], unique_id=uid, data=user_input
-            )
+            self._start_dripper_rows(user_input, [])
+            return await self.async_step_dripper()
         return self.async_show_form(step_id="user", data_schema=self._schema())
 
     async def async_step_reconfigure(self, user_input=None) -> SubentryFlowResult:
-        entry, subentry = self._get_entry(), self._get_reconfigure_subentry()
+        subentry = self._get_reconfigure_subentry()
         if user_input is not None:
             if error := _bed_error(user_input):
                 return self.async_show_form(
@@ -261,9 +319,11 @@ class BedSubentryFlow(ConfigSubentryFlow):
                     data_schema=self._schema(user_input),
                     errors={"base": error},
                 )
-            return self.async_update_and_abort(
-                entry, subentry, title=user_input["name"], data=user_input
+            self._target_subentry = subentry
+            self._start_dripper_rows(
+                user_input, configured_drippers(dict(subentry.data))
             )
+            return await self.async_step_dripper()
         return self.async_show_form(
             step_id="reconfigure", data_schema=self._schema(dict(subentry.data))
         )

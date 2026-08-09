@@ -20,11 +20,8 @@ from homeassistant.helpers.event import (
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from .catalog import PlantProfile, load_dripper_catalog, load_plant_catalog
+from .catalog import PlantProfile, installed_dripper_flow, load_plant_catalog
 from .const import (
-    CONF_CUSTOM_FLOW,
-    CONF_DRIPPER_COUNT,
-    CONF_DRIPPER_PROFILE,
     CONF_FORECAST_RAIN_THRESHOLD,
     CONF_LOCAL_RAIN_THRESHOLD,
     CONF_MINIMUM_INTERVAL_HOURS,
@@ -51,6 +48,7 @@ from .model import (
     BedDemand,
     calculate_bed_demand,
     clamp,
+    next_irrigation_slot,
     water_percentage,
     weighted_global_duration,
 )
@@ -64,7 +62,7 @@ class BedRuntime:
 
     subentry: ConfigSubentry
     plants: list[PlantProfile]
-    dripper_flow_lph: float
+    installed_flow_lph: float
 
     @property
     def id(self) -> str:
@@ -147,14 +145,6 @@ class DripIrrigationController:
         return plants
 
     def _load_beds(self) -> dict[str, BedRuntime]:
-        drippers = load_dripper_catalog()
-        legacy_profiles = {
-            "fixed_1": ("gardena_inline_2", 2.0),
-            "fixed_2": ("gardena_inline_2", 2.0),
-            "fixed_4": ("gardena_adjustable_inline_1_8", 4.0),
-            "fixed_8": ("gardena_adjustable_inline_1_8", 8.0),
-            "adjustable": ("gardena_adjustable_inline_1_8", None),
-        }
         beds = {}
         for subentry in self.entry.subentries.values():
             if subentry.subentry_type != SUBENTRY_BED:
@@ -165,17 +155,9 @@ class DripIrrigationController:
                 for item in data.get(CONF_PLANTS, [])
                 if item in self.plants
             ]
-            dripper_id = data.get(CONF_DRIPPER_PROFILE, "gardena_inline_2")
-            legacy_flow = None
-            if dripper_id in legacy_profiles:
-                dripper_id, legacy_flow = legacy_profiles[dripper_id]
-            profile = drippers[dripper_id]
-            flow = (
-                float(data.get(CONF_CUSTOM_FLOW, legacy_flow or profile.flow_lph or 2))
-                if profile.adjustable
-                else profile.flow_lph
+            beds[subentry.subentry_id] = BedRuntime(
+                subentry, plant_profiles, installed_dripper_flow(dict(data))
             )
-            beds[subentry.subentry_id] = BedRuntime(subentry, plant_profiles, flow)
         return beds
 
     async def async_setup(self) -> None:
@@ -189,6 +171,7 @@ class DripIrrigationController:
         self.parent_device_id = device.id
         if stored := await self._store.async_load():
             self.values.update(stored.get("values", {}))
+            self.values.pop("flow_rate", None)
             self.automatic_mode = stored.get("automatic_mode", True)
             self.unlocked = stored.get("unlocked", True)
             self._last_rain_end = self._parse_datetime(stored.get("last_rain_end"))
@@ -308,9 +291,57 @@ class DripIrrigationController:
             and dt_util.utcnow() - self._last_rain_end < self.rain_cooldown
         )
 
+    def next_irrigation(self) -> tuple[datetime | None, str]:
+        """Return the next estimated automatic cycle and its scheduling status."""
+        if self.pump_is_on:
+            return None, "irrigation_active"
+        if not self.automatic_mode:
+            return None, "automatic_mode_off"
+        if not self.unlocked:
+            return None, "reservoir_low"
+        pump = self.hass.states.get(self.pump_switch)
+        if pump is None or pump.state in {"unknown", "unavailable"}:
+            return None, "pump_unavailable"
+        if self.local_rain:
+            return None, "local_rain"
+        if self._forecast_rain >= self.forecast_threshold:
+            return None, "forecast_rain"
+
+        demands = [self.bed_demand(bed) for bed in self.beds.values()]
+        if self.global_duration <= 0:
+            if any(item.status == "unavailable" for item in demands):
+                return None, "data_unavailable"
+            if demands and all(not item.compatible for item in demands):
+                return None, "incompatible_plants"
+            return None, "no_water_needed"
+
+        now = dt_util.utcnow()
+        earliest = now
+        reason = "scheduled"
+        if self._last_cycle and self._last_cycle + self.minimum_interval > earliest:
+            earliest = self._last_cycle + self.minimum_interval
+            reason = "minimum_interval"
+        if self._last_rain_end and self._last_rain_end + self.rain_cooldown > earliest:
+            earliest = self._last_rain_end + self.rain_cooldown
+            reason = "rain_cooldown"
+
+        local_earliest = dt_util.as_local(earliest)
+        slot = next_irrigation_slot(local_earliest, self.window_start, self.window_end)
+        if reason == "scheduled" and slot - local_earliest >= timedelta(minutes=5):
+            reason = "outside_window"
+        return dt_util.as_utc(slot), reason
+
     @property
     def pump_is_on(self) -> bool:
         return self.hass.states.is_state(self.pump_switch, STATE_ON)
+
+    @property
+    def total_network_flow(self) -> float:
+        """Return the installed flow of all beds on the shared circuit."""
+        return round(
+            sum(bed.installed_flow_lph for bed in self.beds.values()),
+            2,
+        )
 
     @property
     def external_temperature(self) -> float | None:
@@ -350,8 +381,8 @@ class DripIrrigationController:
             plants=bed.plants,
             substrate_volume_l=float(data[CONF_SUBSTRATE_VOLUME]),
             retention_coefficient=float(data[CONF_RETENTION]),
-            dripper_flow_lph=bed.dripper_flow_lph,
-            dripper_count=int(data[CONF_DRIPPER_COUNT]),
+            dripper_flow_lph=bed.installed_flow_lph,
+            dripper_count=1,
             priority=float(data[CONF_PRIORITY]),
             temperature=self.external_temperature,
             target_override=override,
@@ -516,7 +547,7 @@ class DripIrrigationController:
             await self.async_run_automatic_cycle()
         if not self.pump_is_on:
             return
-        consumption = self.values["flow_rate"] / 60
+        consumption = self.total_network_flow / 60
         self.values["daily_water_consumption"] += consumption
         self.values["water_remaining"] = max(
             0, self.values["water_remaining"] - consumption
