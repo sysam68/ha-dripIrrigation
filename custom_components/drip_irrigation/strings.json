@@ -1,0 +1,244 @@
+{
+  "title": "Drip Irrigation",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Configure controller",
+        "data": {
+          "pump_switch": "Pump switch",
+          "weather_entity": "Weather (optional)",
+          "rain_sensor": "Local rain sensor (optional)",
+          "window_start": "Window start",
+          "window_end": "Window end",
+          "minimum_interval_hours": "Minimum cycle interval (h)",
+          "forecast_rain_threshold": "12-hour forecast rain threshold (mm)",
+          "local_rain_threshold": "Numeric local rain threshold",
+          "rain_cooldown_hours": "Post-rain cooldown (h)"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure controller",
+        "data": {
+          "pump_switch": "Pump switch",
+          "weather_entity": "Weather (optional)",
+          "rain_sensor": "Local rain sensor (optional)",
+          "window_start": "Window start",
+          "window_end": "Window end",
+          "minimum_interval_hours": "Minimum cycle interval (h)",
+          "forecast_rain_threshold": "12-hour forecast rain threshold (mm)",
+          "local_rain_threshold": "Numeric local rain threshold",
+          "rain_cooldown_hours": "Post-rain cooldown (h)"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Only one controller can be configured.",
+      "reconfigure_successful": "Configuration updated."
+    }
+  },
+  "config_subentries": {
+    "bed": {
+      "entry_type": "Planting bed",
+      "initiate_flow": {
+        "user": "Add planting bed"
+      },
+      "title": "Planting bed",
+      "step": {
+        "user": {
+          "title": "Add bed",
+          "data": {
+            "name": "Name",
+            "soil_sensor": "Moisture sensor",
+            "plants": "Plants",
+            "substrate_volume_l": "Substrate volume (L)",
+            "retention_coefficient": "Substrate retention",
+            "dripper_profile": "Dripper type",
+            "dripper_count": "Dripper count",
+            "custom_flow_lph": "Adjustable flow (L/h)",
+            "priority": "Priority",
+            "target_minimum": "Minimum target (optional)",
+            "target_ideal": "Ideal target (optional)",
+            "target_maximum": "Maximum target (optional)",
+            "valve_entity": "Reserved valve (not controlled)"
+          }
+        },
+        "reconfigure": {
+          "title": "Edit bed",
+          "data": {
+            "name": "Name",
+            "soil_sensor": "Moisture sensor",
+            "plants": "Plants",
+            "substrate_volume_l": "Substrate volume (L)",
+            "retention_coefficient": "Substrate retention",
+            "dripper_profile": "Dripper type",
+            "dripper_count": "Dripper count",
+            "custom_flow_lph": "Adjustable flow (L/h)",
+            "priority": "Priority",
+            "target_minimum": "Minimum target (optional)",
+            "target_ideal": "Ideal target (optional)",
+            "target_maximum": "Maximum target (optional)",
+            "valve_entity": "Reserved valve (not controlled)"
+          }
+        }
+      }
+    },
+    "plant_profile": {
+      "entry_type": "Custom plant profile",
+      "initiate_flow": {
+        "user": "Add custom plant profile"
+      },
+      "title": "Custom plant",
+      "step": {
+        "user": {
+          "title": "Add plant",
+          "data": {
+            "name_fr": "Display name",
+            "scientific_name": "Scientific name",
+            "category": "Category",
+            "minimum": "Minimum moisture",
+            "ideal": "Ideal moisture",
+            "maximum": "Maximum moisture",
+            "water_coefficient": "Water coefficient",
+            "heat_coefficient": "Heat coefficient",
+            "rain_coefficient": "Rain coefficient"
+          }
+        },
+        "reconfigure": {
+          "title": "Edit plant",
+          "data": {
+            "name_fr": "Display name",
+            "scientific_name": "Scientific name",
+            "category": "Category",
+            "minimum": "Minimum moisture",
+            "ideal": "Ideal moisture",
+            "maximum": "Maximum moisture",
+            "water_coefficient": "Water coefficient",
+            "heat_coefficient": "Heat coefficient",
+            "rain_coefficient": "Rain coefficient"
+          }
+        }
+      },
+      "error": {
+        "invalid_moisture_range": "Range must satisfy minimum < ideal < maximum.",
+        "incomplete_moisture_range": "Set all three targets or leave all three empty."
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "pump_active": {
+        "name": "Pump active"
+      },
+      "low_water_alert": {
+        "name": "Low water alert"
+      },
+      "irrigation_locked": {
+        "name": "Irrigation locked"
+      },
+      "local_rain": {
+        "name": "Local rain"
+      },
+      "rain_blocked": {
+        "name": "Rain inhibition"
+      },
+      "bed_incompatible": {
+        "name": "Incompatible plants"
+      },
+      "bed_under_served": {
+        "name": "Underwatering risk"
+      },
+      "bed_overwatering_risk": {
+        "name": "Overwatering risk"
+      }
+    },
+    "button": {
+      "test_cycle": {
+        "name": "Test one minute"
+      },
+      "reset_water_level": {
+        "name": "Fill reservoir"
+      },
+      "reset_daily_counters": {
+        "name": "Reset daily counters"
+      }
+    },
+    "number": {
+      "water_capacity": {
+        "name": "Water capacity"
+      },
+      "water_remaining": {
+        "name": "Water remaining"
+      },
+      "refill_threshold": {
+        "name": "Refill threshold"
+      },
+      "stop_threshold": {
+        "name": "Stop threshold"
+      },
+      "flow_rate": {
+        "name": "Pump flow"
+      }
+    },
+    "sensor": {
+      "external_temperature": {
+        "name": "External temperature"
+      },
+      "water_remaining_percentage": {
+        "name": "Water remaining percentage"
+      },
+      "global_duration": {
+        "name": "Recommended global duration"
+      },
+      "required_duration": {
+        "name": "Required duration"
+      },
+      "remaining_duration": {
+        "name": "Remaining duration"
+      },
+      "daily_water_consumption": {
+        "name": "Daily water consumption"
+      },
+      "daily_effective_duration": {
+        "name": "Daily duration"
+      },
+      "daily_cycle_count": {
+        "name": "Daily cycles"
+      },
+      "bed_soil_moisture": {
+        "name": "Moisture"
+      },
+      "bed_target_minimum": {
+        "name": "Minimum target"
+      },
+      "bed_target_ideal": {
+        "name": "Ideal target"
+      },
+      "bed_target_maximum": {
+        "name": "Maximum target"
+      },
+      "bed_deficit": {
+        "name": "Deficit"
+      },
+      "bed_flow": {
+        "name": "Installed flow"
+      },
+      "bed_water_required": {
+        "name": "Required volume"
+      },
+      "bed_duration": {
+        "name": "Recommended duration"
+      },
+      "bed_status": {
+        "name": "Water status"
+      }
+    },
+    "switch": {
+      "automatic_mode": {
+        "name": "Automatic mode"
+      },
+      "manual_command": {
+        "name": "Manual command"
+      }
+    }
+  }
+}

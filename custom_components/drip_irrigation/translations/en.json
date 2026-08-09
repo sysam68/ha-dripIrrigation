@@ -38,6 +38,10 @@
   },
   "config_subentries": {
     "bed": {
+      "entry_type": "Planting bed",
+      "initiate_flow": {
+        "user": "Add planting bed"
+      },
       "title": "Planting bed",
       "step": {
         "user": {
@@ -79,6 +83,10 @@
       }
     },
     "plant_profile": {
+      "entry_type": "Custom plant profile",
+      "initiate_flow": {
+        "user": "Add custom plant profile"
+      },
       "title": "Custom plant",
       "step": {
         "user": {
